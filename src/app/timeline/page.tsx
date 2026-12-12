@@ -14,7 +14,7 @@ export default function Home() {
   return (
     <div className="items-center justify-center">
       <Container>
-        <section className="ml-20 mt-8 bg-opacity-10 bg-gray-300 rounded-md xl:w-2/3 w-3/4 p-10">
+        <section className="ml-20 mt-8 bg-gray-300/10 rounded-md xl:w-2/3 w-3/4 p-10">
           <h2 className="text-2xl pb-2 text-orange-400">
             <Balancer>Exploring Coding Through Minecraft</Balancer>
           </h2>
@@ -33,7 +33,7 @@ export default function Home() {
             </Balancer>
           </p>
         </section>
-        <section className="ml-20 mt-8 bg-opacity-10 bg-gray-300 rounded-md xl:w-2/3 w-3/4 p-10">
+        <section className="ml-20 mt-8 bg-gray-300/10 rounded-md xl:w-2/3 w-3/4 p-10">
           <h2 className="text-2xl pb-2 text-orange-400">
             <Balancer>Clash of Clans Web Dev Journey</Balancer>
           </h2>
@@ -59,7 +59,7 @@ export default function Home() {
             </Balancer>
           </p>
         </section>
-        <section className="ml-20 mt-8 bg-opacity-10 bg-gray-300 rounded-md xl:w-2/3 w-3/4 p-10">
+        <section className="ml-20 mt-8 bg-gray-300/10 rounded-md xl:w-2/3 w-3/4 p-10">
           <h2 className="text-2xl pb-2 text-orange-400">
             <Balancer>Infinite Procedural Worlds in Unity</Balancer>
           </h2>
@@ -85,7 +85,7 @@ export default function Home() {
             </Balancer>
           </p>
         </section>
-        <section className="ml-20 mt-8 bg-opacity-10 bg-gray-300 rounded-md xl:w-2/3 w-3/4 p-10">
+        <section className="ml-20 mt-8 bg-gray-300/10 rounded-md xl:w-2/3 w-3/4 p-10">
           <h2 className="text-2xl pb-2 text-orange-400">
             <Balancer>Exploring C# APIs and Dynamic Plugins in WPF</Balancer>
           </h2>

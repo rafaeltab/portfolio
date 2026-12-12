@@ -1,7 +1,6 @@
-import { NextFont } from "next/dist/compiled/@next/font";
 import { Text } from "@visx/text";
 import { scaleLog } from "@visx/scale";
-import Wordcloud from "@visx/wordcloud/lib/Wordcloud";
+import { Wordcloud } from "@visx/wordcloud";
 import { useRef } from "react";
 import { useWindowSize } from "../hooks/window_size";
 
@@ -102,7 +101,7 @@ function getWordColor(size: number) {
   return "black";
 }
 
-export function TechCloud(props: { font: NextFont }) {
+export function TechCloud(props: { font: { style: { fontFamily: string } } }) {
   useWindowSize();
   const divRef = useRef<HTMLDivElement>(null);
   return (

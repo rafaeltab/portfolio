@@ -24,21 +24,33 @@ export function HeroSection() {
 }
 
 function useLearnMoreGradientClass(variant: HeroVariant) {
-  return `before:-z-20 before:rounded-lg before:absolute before:top-0 before:right-0 before:bottom-0 before:left-0 before:-m-px before:bg-gradient-to-br ${useHeroGradientClass(variant)}`;
+  // Color stops have to live on the ::before that paints the gradient. Tailwind
+  // v3 inherited them from the element; v4 does not. The class names stay
+  // written out so the compiler can see them.
+  const beforeStops: Record<HeroVariant, string> = {
+    learn:
+      "dark:before:from-green-600 dark:before:via-yellow-600 dark:before:to-red-600 before:from-green-500 before:via-yellow-500 before:to-red-500",
+    practice:
+      "dark:before:from-blue-600 dark:before:via-cyan-600 dark:before:to-green-600 before:from-blue-500 before:via-cyan-500 before:to-green-500",
+    inspire:
+      "dark:before:from-red-600 dark:before:via-purple-600 dark:before:to-blue-600 before:from-red-500 before:via-purple-500 before:to-blue-500",
+  };
+  return `before:-z-20 before:rounded-lg before:absolute before:top-0 before:right-0 before:bottom-0 before:left-0 before:-m-px before:bg-linear-to-br ${beforeStops[variant]}`;
 }
 
 function HeroText() {
   const currentVariant = useHeroVariant();
-  const textColor = "text-black dark:text-zinc-300";
   const transition = "transition-color duration-1000 ";
-  const bgGradient = "bg-gradient-to-r";
+  const bgGradient = "bg-linear-to-r";
   // pb-2 needed because otherwise the background is smaller than the text, which when clipped leads to smaller letters.
-  const commonClass = `pb-2 text-opacity-0 dark:text-opacity-0 ${textColor} ${transition} ${bgGradient} bg-clip-text`;
-  const inactiveColorClass = "text-opacity-100 dark:text-opacity-100";
+  // text-opacity-* was removed in Tailwind v4; /0 keeps the gradient visible through bg-clip-text.
+  const commonClass = `pb-2 ${transition} ${bgGradient} bg-clip-text`;
+  const activeTextClass = "text-black/0 dark:text-zinc-300/0";
+  const inactiveTextClass = "text-black dark:text-zinc-300";
 
-  const learnClass = `${commonClass} ${useHeroGradientClass("learn")} ${currentVariant == "learn" ? "" : inactiveColorClass}`;
-  const practiceClass = `${commonClass} ${useHeroGradientClass("practice")} ${currentVariant == "practice" ? "" : inactiveColorClass}`;
-  const inspireClass = ` ${commonClass} ${useHeroGradientClass("inspire")} ${currentVariant == "inspire" ? "" : inactiveColorClass}`;
+  const learnClass = `${commonClass} ${useHeroGradientClass("learn")} ${currentVariant == "learn" ? activeTextClass : inactiveTextClass}`;
+  const practiceClass = `${commonClass} ${useHeroGradientClass("practice")} ${currentVariant == "practice" ? activeTextClass : inactiveTextClass}`;
+  const inspireClass = ` ${commonClass} ${useHeroGradientClass("inspire")} ${currentVariant == "inspire" ? activeTextClass : inactiveTextClass}`;
 
   return (
     <div id="hero-title" className="lg:w-auto w-min">
@@ -54,8 +66,9 @@ function HeroText() {
 }
 
 function HeroSubText() {
+  // text-* line-heights already match the deployed site; leading-relaxed overrides them in v4.
   return (
-    <p className="px-4 text-center dark:text-gray-400 text-gray-600 font-light leading-relaxed tracking-tight mt-12 md:pb-40 pb-24 text-md sm:text-lg md:text-2xl lg:text-xl xl:text-2xl">
+    <p className="px-4 text-center dark:text-gray-400 text-gray-600 font-light tracking-tight mt-12 md:pb-40 pb-24 text-md sm:text-lg md:text-2xl lg:text-xl xl:text-2xl">
       <Balancer>
         The software engineer with a passion for building and designing
         software, a dedication to helping developers learn, and a commitment to

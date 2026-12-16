@@ -210,11 +210,12 @@ function LearnSection({
   sectionColor: SectionColor;
 }) {
   return (
-    <>
-      <div className="pl-20">
+    <section aria-labelledby="learn-heading">
+      <div id="learn" className="scroll-mt-16 pl-20">
         <h2
           // eslint-disable-next-line react-hooks/refs
           ref={threadElement.relativeTo}
+          id="learn-heading"
           className="text-2xl mb-4"
         >
           Learn
@@ -230,53 +231,55 @@ function LearnSection({
           </Balancer>
         </h3>
       </div>
-      <FeatureFlagged flag="homeLearnCluster" default>
-        <CardCluster>
-          <Card className="row-span-2" color={sectionColor.hoverColor}>
-            <Card.MainText>
-              Learned <span className="text-red-500 font-bold">20+</span>{" "}
-              technologies
-            </Card.MainText>
-            <div className="flex-1 z-20 mb-8">
-              <TechCloud font={inter} />
-            </div>
-            <Card.ContinueButton>Explore the technologies</Card.ContinueButton>
-          </Card>
-          <Card color={sectionColor.hoverColor}>
-            <Card.MainText>
-              Learned <span className="text-red-500 font-bold">10+</span>{" "}
-              programming languages
-            </Card.MainText>
-            <div className="w-1/2 mx-auto mt-8 mb-8 flex-1 z-20">
-              <ol className="list-decimal font-bold text-xl">
-                <li className="text-red-500">C#</li>
-                <li className="text-red-500">TypeScript</li>
-                <li className="text-red-400">Dart</li>
-                <li className="text-neutral-500">Java</li>
-                <li className="text-neutral-600">Rust</li>
-                <li className="text-neutral-700">...</li>
-              </ol>
-            </div>
-            <Card.ContinueButton>
-              Discover all programming languages
-            </Card.ContinueButton>
-          </Card>
-          <Card color={sectionColor.hoverColor}>
-            <Card.MainText>Learning paths</Card.MainText>
-            <div className="w-full 2xl:w-2/3 lg:w-4/5 mx-auto mt-8 mb-8 flex-1 z-20">
-              <ProgressCard progress={3} text="Networking" />
-              <ProgressCard progress={5} text="Programming" />
-              <ProgressCard progress={3} text="Artificial Intelligence" />
-              <ProgressCard progress={4} text="System Design" />
-              <ProgressCard progress={2} text="Platform Engineering" />
-              <ProgressCard progress={3} text="Ethical Hacking" />
-            </div>
-            <Card.ContinueButton>
-              Discover all learning paths
-            </Card.ContinueButton>
-          </Card>
-        </CardCluster>
-      </FeatureFlagged>
-    </>
+      <div id="learn-grid" className="scroll-mt-16">
+        <FeatureFlagged flag="homeLearnCluster" default>
+          <CardCluster>
+            <Card className="row-span-2" color={sectionColor.hoverColor}>
+              <Card.MainText>
+                Learned <span className="text-red-500 font-bold">20+</span>{" "}
+                technologies
+              </Card.MainText>
+              <div className="flex-1 z-20 mb-8">
+                <TechCloud font={inter} />
+              </div>
+              <Card.ContinueButton>Explore the technologies</Card.ContinueButton>
+            </Card>
+            <Card color={sectionColor.hoverColor}>
+              <Card.MainText>
+                Learned <span className="text-red-500 font-bold">10+</span>{" "}
+                programming languages
+              </Card.MainText>
+              <div className="w-1/2 mx-auto mt-8 mb-8 flex-1 z-20">
+                <ol className="list-decimal font-bold text-xl">
+                  <li className="text-red-500">C#</li>
+                  <li className="text-red-500">TypeScript</li>
+                  <li className="text-red-400">Dart</li>
+                  <li className="text-neutral-500">Java</li>
+                  <li className="text-neutral-600">Rust</li>
+                  <li className="text-neutral-700">...</li>
+                </ol>
+              </div>
+              <Card.ContinueButton>
+                Discover all programming languages
+              </Card.ContinueButton>
+            </Card>
+            <Card color={sectionColor.hoverColor}>
+              <Card.MainText>Learning paths</Card.MainText>
+              <div className="w-full 2xl:w-2/3 lg:w-4/5 mx-auto mt-8 mb-8 flex-1 z-20">
+                <ProgressCard progress={3} text="Networking" />
+                <ProgressCard progress={5} text="Programming" />
+                <ProgressCard progress={3} text="Artificial Intelligence" />
+                <ProgressCard progress={4} text="System Design" />
+                <ProgressCard progress={2} text="Platform Engineering" />
+                <ProgressCard progress={3} text="Ethical Hacking" />
+              </div>
+              <Card.ContinueButton>
+                Discover all learning paths
+              </Card.ContinueButton>
+            </Card>
+          </CardCluster>
+        </FeatureFlagged>
+      </div>
+    </section>
   );
 }

@@ -1,0 +1,15 @@
+url: http://localhost:3001
+assertion: Contact me href === "mailto:ikbenrafaelbieze2001@gmail.com"
+actual: "mailto:ikbenrafaelbieze2001@gmail.com"
+result: PASS
+
+anchors:
+- text="" href="/"
+- text="Learn more" href="#"
+- text="Contact me" href="mailto:ikbenrafaelbieze2001@gmail.com"
+- text="Explore the technologies" href="#"
+- text="Discover all programming languages" href="#"
+- text="Discover all learning paths" href="#"
+- text="Learn more about Kurabu" href="#"
+- text="Discover all professional experience" href="#"
+- text="Discover more practice projects" href="#"

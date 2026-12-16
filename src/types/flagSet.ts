@@ -9,6 +9,7 @@ export type FlagSet = MustExtend<
     homeLearnCluster?: boolean;
     homePracticeCluster?: boolean;
     homeInspireCluster?: boolean;
+    homeCardContinueButtons?: boolean;
   },
   LDFlagSet
 >;

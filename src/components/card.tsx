@@ -1,6 +1,7 @@
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { MouseEvent } from "react";
+import { FeatureFlagged } from "@/components/featureFlag";
 
 export type CardProps = {
   className?: string;
@@ -65,13 +66,15 @@ Card.SubText = function SubText(props: React.PropsWithChildren) {
 
 Card.ContinueButton = function ContinueButton(props: React.PropsWithChildren) {
   return (
-    <div className="self-end">
-      <a
-        href="#"
-        className="float-right text-lg font-semibold text-neutral-900 dark:text-neutral-50"
-      >
-        {props.children} <FontAwesomeIcon icon={faArrowRight} />
-      </a>
-    </div>
+    <FeatureFlagged flag="homeCardContinueButtons">
+      <div className="self-end">
+        <a
+          href="#"
+          className="float-right text-lg font-semibold text-neutral-900 dark:text-neutral-50"
+        >
+          {props.children} <FontAwesomeIcon icon={faArrowRight} />
+        </a>
+      </div>
+    </FeatureFlagged>
   );
 };

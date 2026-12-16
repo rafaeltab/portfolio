@@ -1,5 +1,5 @@
 import { Balancer } from "react-wrap-balancer";
-import { useState } from "react";
+import { type MouseEvent, useState } from "react";
 import {
   HeroVariant,
   useHeroGradientClass,
@@ -78,6 +78,43 @@ function HeroSubText() {
   );
 }
 
+function scrollToLearnSection(event: MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault();
+
+  const heading = document.getElementById("learn");
+  const main = heading?.closest("main");
+  if (!heading || !(main instanceof HTMLElement)) return;
+
+  const grid =
+    document.querySelector<HTMLElement>("#learn-grid .grid") ??
+    document.getElementById("learn-grid");
+  const headerHeight =
+    document.querySelector("header")?.getBoundingClientRect().height ?? 0;
+  const visibleHeight = main.clientHeight - headerHeight;
+  const headingBlockHeight = grid
+    ? grid.getBoundingClientRect().top - heading.getBoundingClientRect().top
+    : 0;
+  // Keep the Learn heading under the header when a chunk of the card grid
+  // still fits beneath it. On a phone the heading block fills the screen, so
+  // scroll the grid itself up instead.
+  const roomForGrid = visibleHeight - headingBlockHeight;
+  const showGrid = grid !== null && roomForGrid < 240;
+  const target = showGrid ? grid : heading;
+  const top =
+    main.scrollTop +
+    target.getBoundingClientRect().top -
+    main.getBoundingClientRect().top -
+    headerHeight;
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  main.scrollTo({
+    top,
+    behavior: reduceMotion ? "auto" : "smooth",
+  });
+}
+
 function LearnMoreButton() {
   const currentVariant = useHeroVariant();
   const [learnMoreHover, setLearnMoreHover] = useState(false);
@@ -97,7 +134,8 @@ function LearnMoreButton() {
       <span className={learnMorePracticeClass}></span>
       <span className={learnMoreInspireClass}></span>
       <a
-        href="#"
+        href="#learn"
+        onClick={scrollToLearnSection}
         onMouseOver={() => setLearnMoreHover(true)}
         onMouseOut={() => setLearnMoreHover(false)}
         className="left-0 right-0 top-0 bottom-0 justify-center flex items-center z-10 absolute rounded-lg dark:bg-black bg-white dark:text-white text-black"

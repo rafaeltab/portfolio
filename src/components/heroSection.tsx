@@ -115,7 +115,7 @@ function HeroButtonGroup(props: React.PropsWithChildren) {
 function ContactMeButton() {
   return (
     <a
-      href="#"
+      href="mailto:ikbenrafaelbieze2001@gmail.com"
       className="h-12 w-36 rounded-lg dark:text-black dark:bg-white text-white bg-black flex justify-center items-center font-bold"
     >
       Contact me

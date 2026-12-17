@@ -269,6 +269,7 @@ function LearnSection({
                 <ProgressCard progress={3} text="Networking" />
                 <ProgressCard progress={5} text="Programming" />
                 <ProgressCard progress={3} text="Artificial Intelligence" />
+                <ProgressCard progress={4} text="Agentic engineering" />
                 <ProgressCard progress={4} text="System Design" />
                 <ProgressCard progress={2} text="Platform Engineering" />
                 <ProgressCard progress={3} text="Ethical Hacking" />

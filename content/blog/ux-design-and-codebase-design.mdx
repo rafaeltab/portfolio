@@ -1,0 +1,65 @@
+---
+title: Codebase Design Is UX Design
+description: Designing a folder structure and codebase uses the same instincts as UX design—let's see how deep the analogy goes.
+date: 2026-12-30
+tags: [ux, architecture, codebase]
+---
+
+import { UserJourneyGraph } from "@/components/blog/ux-codebase/userJourneyGraph";
+import { UxWayfindingDemo } from "@/components/blog/ux-codebase/uxWayfindingDemo";
+
+I recently had a funny thought: designing a folder structure or shaping a codebase feels surprisingly similar to UX design.
+
+In both cases, you're sitting there trying to predict what the next person is thinking—what they're looking for, what they want to change, and how you can make it obvious where to go next. It sounded like a nice shower thought at first, so I started pulling on the thread to see how deep the analogy actually goes.
+
+Before we look at codebases, let's zoom out and look at UX design on its own.
+
+## The UX perspective
+
+### Discovering who your users are
+
+Good UX never starts with screens or buttons. It starts with knowing *who* is showing up.
+
+A first-time visitor, a daily power user, and someone navigating with a screen reader are all using the exact same product, yet they experience it in completely different ways. A first-time visitor is trying to build a mental model of how the app works at all; a power user already knows the model and wants speed; a blind user relies on clear structure, labels, and logical flow rather than visual scanning.
+
+So the first step is to name those users explicitly and list what each one is actually trying to accomplish—before you design a single screen.
+
+### Putting yourself in their eyes
+
+Once you know who you're designing for, the hardest part is forgetting what you already know.
+
+When you built the interface, everything feels obvious—of course that button lives in that submenu, you put it there yesterday. A real user doesn't have your context. They arrive with a goal in mind, scan what's in front of them, and follow the clues you left behind.
+
+The fix is to actively visualize what the world looks like through their eyes. Strip away your own knowledge of the system and walk through it from scratch: *what do they see on screen right now? What options are in front of them? How do they figure out where to go next to achieve their goal?*
+
+### Mapping the user journey
+
+Before deciding where every button goes, you map out the path a user naturally expects to take from where they start to what they want to do.
+
+Say a user opens a billing app with one goal: **export their invoices**. At any given moment they can only see where they are and the choices directly in front of them—everything further ahead is still hidden in fog until they take the next step:
+
+<div className="not-prose my-6">
+  <UserJourneyGraph />
+</div>
+
+Once that journey is clear, the structure of the interface almost designs itself.
+
+### Optimizing for what the user needs
+
+With the journey in hand, a handful of core UX principles do the heavy lifting:
+
+- **Wayfinding:** Can a user guess where something lives just by looking at the top-level navigation, without resorting to search?
+- **Progressive disclosure:** Show the overview first, and reveal secondary actions (like `Add invoice` or `Export invoices`) only when the user is in the right context.
+- **Consistency:** Patterns learned in one part of the app should work the same way everywhere else, so users never have to re-learn the rules.
+
+Compare an unclear layout—where invoice exports are tucked away under `Tax info` even though there's a `Payments` page right there—against a clear interface shaped around the journey above. Watch **Auto** mode navigate both, or switch to **Manual** and try finding **Export invoices** yourself:
+
+<div className="not-prose my-6">
+  <UxWayfindingDemo />
+</div>
+
+Notice how the clear version doesn't just look tidier—it reduces how much you have to read at each step, and puts things right where you naturally stumble into them when you need them. For example, `Pricing` lives in both the navbar and the home page: if you already know you want to check the price, it's waiting in the top bar; if you're reading about what the product does and then wonder what it costs, it's sitting right there next to the call to action. Every decision narrows the space until the right action is in front of you.
+
+---
+
+*Next up: applying this exact same lens to codebase design.*

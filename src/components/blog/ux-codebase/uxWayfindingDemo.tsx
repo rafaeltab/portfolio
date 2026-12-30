@@ -366,7 +366,7 @@ export function UxWayfindingDemo() {
   const sidebarRef = useRef<HTMLElement>(null);
   const pageHeadingRef = useRef<HTMLHeadingElement>(null);
   const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inView = useInView(containerRef, 0.4);
+  const inView = useInView(containerRef);
 
   // Manual mode state
   const [page, setPage] = useState<ClearPage>("home");

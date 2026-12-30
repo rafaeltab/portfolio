@@ -275,7 +275,7 @@ export function FolderTreeExplorer() {
   const containerRef = useRef<HTMLElement>(null);
   const treeRef = useRef<HTMLDivElement>(null);
   const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inView = useInView(containerRef, 0.4);
+  const inView = useInView(containerRef);
 
   useEffect(() => {
     return () => {

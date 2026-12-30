@@ -2,10 +2,10 @@
 
 import { type RefObject, useEffect, useState, useSyncExternalStore } from "react";
 
-/** Tracks whether an element is currently visible in the viewport. */
+/** Tracks whether an element is fully visible (down to its bottom edge) in the viewport. */
 export function useInView(
   ref: RefObject<Element | null>,
-  threshold = 0.4,
+  threshold = 0.95,
 ): boolean {
   const [inView, setInView] = useState(false);
 

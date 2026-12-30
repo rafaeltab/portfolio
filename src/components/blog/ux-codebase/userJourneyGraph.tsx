@@ -142,7 +142,7 @@ export function UserJourneyGraph() {
   const [progress, setProgress] = useState(0);
   const progressRef = useRef(0);
   const containerRef = useRef<HTMLElement>(null);
-  const inView = useInView(containerRef, 0.4);
+  const inView = useInView(containerRef);
   const playing = userPlaying ?? !reducedMotion;
 
   useEffect(() => {

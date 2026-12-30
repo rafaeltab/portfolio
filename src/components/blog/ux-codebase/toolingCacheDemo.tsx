@@ -123,7 +123,7 @@ export function ToolingCacheDemo() {
   const [srAnnouncement, setSrAnnouncement] = useState("");
 
   const containerRef = useRef<HTMLElement>(null);
-  const inView = useInView(containerRef, 0.4);
+  const inView = useInView(containerRef);
   const playing = userPlaying ?? !reducedMotion;
 
   useEffect(() => {

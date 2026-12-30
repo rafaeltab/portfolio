@@ -468,6 +468,9 @@ export function ConsistencyDemo() {
           onToggle={() => setUserPlaying(!playing)}
           pauseLabel="Pause consistency animation"
           playLabel="Play consistency animation"
+          progress={
+            !reducedMotion ? effectiveTime / STAGE_DURATIONS_MS[stage] : undefined
+          }
         />
       </div>
 
@@ -479,7 +482,7 @@ export function ConsistencyDemo() {
       {/* Compact editor panel with fixed row heights (zero layout shift) */}
       <div
         aria-hidden="true"
-        className="overflow-hidden rounded-md border border-solid border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950/70"
+        className="relative overflow-hidden rounded-md border border-solid border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950/70"
       >
         {/* Lint status bar */}
         <div className="flex h-8 items-center justify-between border-b border-solid border-neutral-200 bg-neutral-50/80 px-3 font-mono text-[11px] dark:border-neutral-800 dark:bg-neutral-900/70">

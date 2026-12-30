@@ -1,6 +1,12 @@
 "use client";
 
-import { type RefObject, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 /**
  * Tracks whether an element is fully visible (down to its bottom edge) in the
@@ -58,6 +64,74 @@ export function usePrefersReducedMotion(): boolean {
   );
 }
 
+/**
+ * Pausable rAF step timer that preserves exact elapsed time across pause/resume
+ * and resets whenever `resetKey` changes. Keeps step advancement and the
+ * `PlayPauseButton` progress ring 100% locked together.
+ */
+export function useStepTimer({
+  active,
+  durationMs,
+  resetKey,
+  onComplete,
+}: {
+  active: boolean;
+  durationMs: number;
+  resetKey: string | number;
+  onComplete: () => void;
+}): { elapsedMs: number; progress: number } {
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const elapsedRef = useRef(0);
+  const lastResetKeyRef = useRef(resetKey);
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
+  useEffect(() => {
+    if (lastResetKeyRef.current !== resetKey) {
+      lastResetKeyRef.current = resetKey;
+      elapsedRef.current = 0;
+      const resetRaf = requestAnimationFrame(() => setElapsedMs(0));
+      return () => cancelAnimationFrame(resetRaf);
+    }
+  }, [resetKey]);
+
+  useEffect(() => {
+    if (!active) return;
+
+    let rafId = 0;
+    let lastNow: number | null = null;
+
+    const tick = (now: number) => {
+      if (lastNow === null) lastNow = now;
+      const dt = Math.min(now - lastNow, 100);
+      lastNow = now;
+
+      const next = elapsedRef.current + dt;
+      if (next >= durationMs) {
+        elapsedRef.current = 0;
+        setElapsedMs(0);
+        onCompleteRef.current();
+        return;
+      }
+
+      elapsedRef.current = next;
+      setElapsedMs(next);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [active, durationMs, resetKey]);
+
+  const progress =
+    durationMs > 0 ? Math.max(0, Math.min(1, elapsedMs / durationMs)) : 0;
+
+  return { elapsedMs, progress };
+}
+
 const toggleBase =
   "relative z-10 cursor-pointer rounded-md px-3 py-1 text-center text-xs font-medium transition-colors duration-200";
 const toggleActive = "text-neutral-900 dark:text-neutral-100";
@@ -109,11 +183,14 @@ export function PlayPauseButton({
   onToggle,
   pauseLabel = "Pause animation",
   playLabel = "Play animation",
+  progress,
 }: {
   playing: boolean;
   onToggle: () => void;
   pauseLabel?: string;
   playLabel?: string;
+  /** Exact progress in [0, 1] for the perimeter timing ring. */
+  progress?: number;
 }) {
   return (
     <button
@@ -121,8 +198,31 @@ export function PlayPauseButton({
       onClick={onToggle}
       aria-label={playing ? pauseLabel : playLabel}
       title={playing ? "Pause" : "Play"}
-      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-solid border-neutral-300 text-neutral-700 transition-colors hover:bg-neutral-200 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+      className="relative inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-solid border-neutral-300 text-neutral-700 transition-colors hover:bg-neutral-200 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
     >
+      {progress !== undefined && (
+        <svg
+          viewBox="0 0 28 28"
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-px h-[28px] w-[28px]"
+        >
+          <rect
+            x="1"
+            y="1"
+            width="26"
+            height="26"
+            rx="6"
+            fill="none"
+            pathLength={100}
+            strokeDasharray="100"
+            strokeDashoffset={
+              100 * (1 - Math.max(0, Math.min(1, progress)))
+            }
+            strokeWidth="1.5"
+            className="stroke-neutral-500/75 dark:stroke-neutral-400/75"
+          />
+        </svg>
+      )}
       {playing ? (
         <svg
           viewBox="0 0 16 16"

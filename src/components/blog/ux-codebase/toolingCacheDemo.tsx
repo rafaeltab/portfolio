@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   PlayPauseButton,
   SegmentedToggle,
   useInView,
   usePrefersReducedMotion,
+  useStepTimer,
 } from "./shared";
 
 type ArchMode = "tangled" | "clean";
@@ -126,16 +127,17 @@ export function ToolingCacheDemo() {
   const inView = useInView(containerRef);
   const playing = userPlaying ?? !reducedMotion;
 
-  useEffect(() => {
-    if (!playing || !inView) return;
-    const timer = setInterval(() => {
+  const { progress: cycleProgress } = useStepTimer({
+    active: playing && inView,
+    durationMs: 2600,
+    resetKey: `${arch}-${edited}`,
+    onComplete: () => {
       setEdited((prev) => {
         const idx = AUTO_EDIT_SEQUENCE.indexOf(prev);
         return AUTO_EDIT_SEQUENCE[(idx + 1) % AUTO_EDIT_SEQUENCE.length];
       });
-    }, 2600);
-    return () => clearInterval(timer);
-  }, [playing, inView]);
+    },
+  });
 
   const edges = arch === "clean" ? CLEAN_EDGES : TANGLED_EDGES;
   const affected = getAffected(edges, edited);
@@ -217,12 +219,13 @@ export function ToolingCacheDemo() {
             onToggle={() => setUserPlaying(!playing)}
             pauseLabel="Pause cache demo"
             playLabel="Play cache demo"
+            progress={!reducedMotion ? cycleProgress : undefined}
           />
         </div>
       </div>
 
       {/* Interactive SVG Graph */}
-      <div className="rounded-md border border-solid border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-950/60">
+      <div className="relative overflow-hidden rounded-md border border-solid border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-950/60">
         <svg
           viewBox="0 0 600 220"
           className="block h-auto w-full select-none"

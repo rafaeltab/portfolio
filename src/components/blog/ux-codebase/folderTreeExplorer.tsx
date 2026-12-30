@@ -530,8 +530,8 @@ export function FolderTreeExplorer() {
       )}
 
       {/* Controls bar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <SegmentedToggle
             label="Repository structure"
             options={LAYOUT_OPTIONS}
@@ -546,7 +546,7 @@ export function FolderTreeExplorer() {
           />
         </div>
 
-        <div className="flex w-full items-center justify-between gap-2 text-xs sm:w-auto sm:justify-end">
+        <div className="order-3 flex w-full items-center justify-between gap-2 text-xs sm:order-2 sm:ml-auto sm:w-auto sm:justify-end">
           <span className="text-neutral-500 dark:text-neutral-400">
             Goal:{" "}
             <strong className="font-medium text-neutral-800 dark:text-neutral-200">
@@ -567,19 +567,10 @@ export function FolderTreeExplorer() {
             ) : (
               <span
                 aria-hidden="true"
-                className="hidden rounded-full px-2 py-0.5 font-medium opacity-0 select-none sm:inline-block"
+                className="inline-block rounded-full px-2 py-0.5 font-medium opacity-0 select-none"
               >
                 Found
               </span>
-            )}
-            {mode === "auto" && (
-              <PlayPauseButton
-                playing={autoPlaying}
-                onToggle={() => setAutoPlaying((p) => !p)}
-                pauseLabel="Pause folder explorer demo"
-                playLabel="Play folder explorer demo"
-                progress={!reducedMotion ? autoProgress : undefined}
-              />
             )}
             {mode === "manual" && (
               <button
@@ -593,6 +584,18 @@ export function FolderTreeExplorer() {
             )}
           </div>
         </div>
+
+        {mode === "auto" && (
+          <div className="order-2 shrink-0 sm:order-3">
+            <PlayPauseButton
+              playing={autoPlaying}
+              onToggle={() => setAutoPlaying((p) => !p)}
+              pauseLabel="Pause folder explorer demo"
+              playLabel="Play folder explorer demo"
+              progress={!reducedMotion ? autoProgress : undefined}
+            />
+          </div>
+        )}
       </div>
 
       {/* Folder Tree Window */}

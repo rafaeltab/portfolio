@@ -207,15 +207,16 @@ export function ToolingCacheDemo() {
           onChange={handleArchChange}
         />
 
-        <div className="flex w-full items-center justify-between gap-2 text-xs tabular-nums sm:w-auto sm:justify-end">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-              Rebuilt: {rebuiltCount}
-            </span>
-            <span className="rounded-full bg-green-100 px-2.5 py-0.5 font-medium text-green-800 dark:bg-green-950/60 dark:text-green-300">
-              Cached: {cachedCount}
-            </span>
-          </div>
+        <div className="order-3 flex w-full items-center gap-2 text-xs tabular-nums sm:order-2 sm:ml-auto sm:w-auto">
+          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+            Rebuilt: {rebuiltCount}
+          </span>
+          <span className="rounded-full bg-green-100 px-2.5 py-0.5 font-medium text-green-800 dark:bg-green-950/60 dark:text-green-300">
+            Cached: {cachedCount}
+          </span>
+        </div>
+
+        <div className="order-2 shrink-0 sm:order-3">
           <PlayPauseButton
             playing={playing}
             onToggle={() => setUserPlaying(!playing)}

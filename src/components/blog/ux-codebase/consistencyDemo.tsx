@@ -85,8 +85,23 @@ const HighlightedCode = memo(function HighlightedCode({
     parts.push({ text: match[0], start: match.index });
   }
 
+  const preRef = useRef<HTMLPreElement>(null);
+
+  useEffect(() => {
+    const el = preRef.current;
+    if (!el) return;
+    if (showCaret) {
+      el.scrollLeft = el.scrollWidth;
+    } else if (el.scrollLeft > 0) {
+      el.scrollTo({ left: 0, behavior: reducedMotion ? "auto" : "smooth" });
+    }
+  }, [code, showCaret, reducedMotion]);
+
   return (
-    <pre className="m-0 overflow-x-auto font-mono text-[10.5px] leading-[22px] [scrollbar-width:none] sm:text-[11.5px] [&::-webkit-scrollbar]:hidden">
+    <pre
+      ref={preRef}
+      className="m-0 overflow-x-auto font-mono text-[10.5px] leading-[22px] [scrollbar-width:none] sm:text-[11.5px] [&::-webkit-scrollbar]:hidden"
+    >
       <code>
         {parts.map((part, i) => {
           let nextNonSpaceText = "";

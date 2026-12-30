@@ -297,6 +297,8 @@ function FakeCredentialFields({
   return (
     <>
       <div
+        role="textbox"
+        aria-readonly="true"
         data-auto-target={emailTarget}
         aria-label={`Email (auto-filled): ${DEMO_EMAIL}`}
         className={`flex h-8 items-center rounded-md border border-solid px-3 transition-colors ${
@@ -320,6 +322,8 @@ function FakeCredentialFields({
         )}
       </div>
       <div
+        role="textbox"
+        aria-readonly="true"
         data-auto-target={passwordTarget}
         aria-label="Password (auto-filled)"
         className={`flex h-8 items-center rounded-md border border-solid px-3 transition-colors ${
@@ -365,6 +369,7 @@ export function UxWayfindingDemo() {
   const windowRef = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const pageHeadingRef = useRef<HTMLHeadingElement>(null);
+  const actionsBtnRef = useRef<HTMLButtonElement>(null);
   const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inView = useInView(containerRef);
 
@@ -401,6 +406,9 @@ export function UxWayfindingDemo() {
     setFreePasswordCount(0);
     setManualSignupError(false);
     setSrAnnouncement(announce ? "Demo reset to Home." : "");
+    if (announce) {
+      requestAnimationFrame(() => pageHeadingRef.current?.focus());
+    }
   };
 
   const triggerWindowTransition = (callback: () => void) => {
@@ -583,6 +591,7 @@ export function UxWayfindingDemo() {
       if (e.key === "Escape") {
         setMenuOpen(false);
         setSrAnnouncement("List actions menu closed.");
+        actionsBtnRef.current?.focus();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -1710,6 +1719,7 @@ export function UxWayfindingDemo() {
                     </h4>
                     <div className="relative">
                       <button
+                        ref={actionsBtnRef}
                         type="button"
                         data-auto-target="actions"
                         aria-expanded={clearMenuOpen}

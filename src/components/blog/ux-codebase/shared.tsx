@@ -2,7 +2,10 @@
 
 import { type RefObject, useEffect, useState, useSyncExternalStore } from "react";
 
-/** Tracks whether an element is fully visible (down to its bottom edge) in the viewport. */
+/**
+ * Tracks whether an element is fully visible (down to its bottom edge) in the
+ * viewport, with a safe fallback when the element is taller than a short viewport.
+ */
 export function useInView(
   ref: RefObject<Element | null>,
   threshold = 0.95,
@@ -13,8 +16,15 @@ export function useInView(
     const el = ref.current;
     if (!el) return;
     const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold },
+      ([entry]) => {
+        const tallerThanViewport =
+          entry.boundingClientRect.height > window.innerHeight * 0.85;
+        setInView(
+          entry.intersectionRatio >= threshold ||
+            (tallerThanViewport && entry.intersectionRatio >= 0.5),
+        );
+      },
+      { threshold: [0.5, threshold] },
     );
     observer.observe(el);
     return () => observer.disconnect();

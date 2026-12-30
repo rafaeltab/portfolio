@@ -1,5 +1,6 @@
 import { getPostMarkdown, getPosts } from "@/lib/blog";
 
+export const dynamic = "force-static";
 export const dynamicParams = false;
 
 export function generateStaticParams() {

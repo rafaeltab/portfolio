@@ -293,6 +293,9 @@ export function FolderTreeExplorer() {
     setPressedTarget(null);
     setPointerPos(null);
     setSrAnnouncement(announce ? "Folder explorer reset." : "");
+    if (announce) {
+      requestAnimationFrame(() => treeRef.current?.focus());
+    }
   };
 
   const triggerTransition = (callback: () => void) => {
@@ -585,8 +588,9 @@ export function FolderTreeExplorer() {
       {/* Folder Tree Window */}
       <div
         ref={treeRef}
+        tabIndex={mode === "manual" ? -1 : undefined}
         aria-hidden={mode === "auto" ? true : undefined}
-        className={`relative h-[350px] overflow-y-auto rounded-md border border-solid border-neutral-200 bg-white p-3 transition-all duration-200 ease-out dark:border-neutral-800 dark:bg-neutral-950/60 ${
+        className={`relative h-[350px] overflow-y-auto rounded-md border border-solid border-neutral-200 bg-white p-3 outline-none transition-all duration-200 ease-out dark:border-neutral-800 dark:bg-neutral-950/60 ${
           switching ? "scale-[0.99] opacity-40" : "scale-100 opacity-100"
         }`}
       >

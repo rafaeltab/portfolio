@@ -272,6 +272,7 @@ export function ConsistencyDemo() {
     stageTimeRef.current = targetTime;
     setStageTime(targetTime);
     setStage(next);
+    setUserPlaying(false);
     setSrAnnouncement(`${STAGES[next].label}: ${STAGES[next].caption}`);
   };
 
@@ -331,7 +332,6 @@ export function ConsistencyDemo() {
       const t = (effectiveTime - 3000) / 2300;
       ordersCode = morphText(ORDERS_BAD, ORDERS_GOOD, t);
       ordersCaret = true;
-      usersStatus = "fixed";
       ordersStatus = "editing";
     } else {
       ordersCode = ORDERS_GOOD;

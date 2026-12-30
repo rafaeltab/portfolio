@@ -53,7 +53,7 @@ With the journey in hand, a handful of core UX principles do the heavy lifting:
 
 - **Wayfinding:** Can a user guess where something lives just by looking at the navigation, without resorting to search?
 - **Progressive disclosure:** Show the overview first, and reveal secondary actions only when the user is in the right context.
-- **Consistency:** Patterns learned in one part of the app should work the same way everywhere else, so users never have to re-learn the rules.
+- **Consistency:** Patterns learned in one part of the app should work the same way everywhere else, so users never have to relearn the rules.
 - **Helpful error recovery:** When something goes wrong, tell the user what happened and hand them the next step instead of a dead end.
 
 Compare a **Confusing** layout (where `Log in` is hidden behind `Get started`, signing up throws a vague error, and invoice exports are tucked under `Tax info` even though there's a `Payments` page right there) against a **Clear** interface shaped around the journey above. Follow **Auto** mode or switch to **Manual** and try finding **Export invoices** yourself:
@@ -124,7 +124,7 @@ Take the word **`Charge`**:
 - In a **police system**, a charge is the crime someone was accused of.
 - In **smart power bank firmware**, a charge is how much battery is left.
 
-Without a shared vocabulary, a newcomer or an AI agent brings their own assumptions to overloaded terms, and happily writes code that compiles cleanly while modeling the wrong concept.
+Without a shared vocabulary, a newcomer or an AI agent brings their own assumptions to overloaded terms, and confidently writes code that compiles cleanly while modeling the wrong concept.
 
 The fix is remarkably simple (an idea I picked up from [Matt Pocock](https://www.mattpocock.com)): keep a `GLOSSARY.md` in the repo defining your domain terms in plain language.
 
@@ -161,7 +161,7 @@ Consistency is the codebase equivalent of UX's principle of least surprise: lear
 
 At first, I assumed this was where the UX analogy would finally break down.
 
-Designing module boundaries so linters can enforce architecture automatically, or splitting packages so a build system like [Turborepo](https://turborepo.com) can cache tasks and skip unchanged work (so your machine or CI doesn't re-compile and re-test the entire project after tweaking one button), feels purely mechanical—far removed from human UX.
+Designing module boundaries so linters can enforce architecture automatically, or splitting packages so a build system like [Turborepo](https://turborepo.com) can cache tasks and skip unchanged work, feels purely mechanical. That kind of caching keeps your machine or CI from having to recompile and retest the entire project after tweaking one button, and it seems far removed from human UX.
 
 Surprisingly, it barely breaks down at all. **The user is just a machine instead of a human.**
 
@@ -188,6 +188,6 @@ If you want to try this on your own repo today, start with a 15-minute audit:
 1. **Run the fresh-chat test:** Open a brand-new AI session (or grab a teammate) with zero context and ask *"Where does billing live, and how do we add a new endpoint?"* Watch where they hesitate.
 2. **Write a 10-line `GLOSSARY.md`:** Define the 5 most overloaded words in your domain and link it from `AGENTS.md`.
 3. **Separate one menu from one kitchen:** Expose a clean public entry point for your messiest module.
-4. **Pick one pattern and enforce it:** Add a single lint rule or type boundary so the next contributor—human or agent—can't accidentally drift.
+4. **Pick one pattern and enforce it:** Add a single lint rule or type boundary so the next contributor, human or agent, can't accidentally drift.
 
 Next time you're about to drop a new file into `utils/` or introduce a slightly different pattern, pause for two seconds and ask: *If I opened this repo for the first time today, would I know where to look—and what to copy?*

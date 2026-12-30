@@ -140,6 +140,7 @@ export function UserJourneyGraph() {
   const [step, setStep] = useState(0);
   const [userPlaying, setUserPlaying] = useState<boolean | null>(null);
   const [progress, setProgress] = useState(0);
+  const [srAnnouncement, setSrAnnouncement] = useState("");
   const progressRef = useRef(0);
   const containerRef = useRef<HTMLElement>(null);
   const inView = useInView(containerRef);
@@ -189,6 +190,18 @@ export function UserJourneyGraph() {
     setProgress(0);
     setStep(index);
     setUserPlaying(false);
+
+    const nodeId = JOURNEY[index];
+    const children = Array.from(CHILDREN_BY_NODE[nodeId]).map(
+      (id) => NODE_MAP[id].label,
+    );
+    const optionsText =
+      children.length > 0
+        ? `Visible options: ${children.join(", ")}.`
+        : "Goal reached.";
+    setSrAnnouncement(
+      `Step ${index + 1} of ${JOURNEY.length}: ${NODE_MAP[nodeId].label}. ${optionsText}`,
+    );
   };
 
   return (
@@ -233,6 +246,11 @@ export function UserJourneyGraph() {
           From List actions you can see Add invoice and Export invoices, so you
           choose Export invoices and reach the goal.
         </p>
+      </div>
+
+      {/* Click-only live announcement when user selects a breadcrumb step */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {srAnnouncement}
       </div>
 
       {/* Zoomed-in viewport with fog-of-war edges */}

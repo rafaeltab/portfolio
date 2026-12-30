@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   AnimatedPointer,
   AutoProgressBar,
+  PlayPauseButton,
   SegmentedToggle,
   useInView,
   usePrefersReducedMotion,
@@ -259,6 +260,7 @@ export function FolderTreeExplorer() {
   const mode: ControlMode = userMode ?? (reducedMotion ? "manual" : "auto");
 
   const [autoStep, setAutoStep] = useState(0);
+  const [autoPlaying, setAutoPlaying] = useState(true);
   const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | null>(
     null,
   );
@@ -286,6 +288,7 @@ export function FolderTreeExplorer() {
 
   const resetInteraction = (announce = false) => {
     setAutoStep(0);
+    setAutoPlaying(true);
     setManualExpanded([]);
     setClicks(0);
     setManualFound(false);
@@ -335,7 +338,7 @@ export function FolderTreeExplorer() {
   const activeTarget = mode === "auto" ? currentAuto.target : null;
 
   useEffect(() => {
-    if (mode !== "auto" || !inView) return;
+    if (mode !== "auto" || !inView || !autoPlaying) return;
     const delay = currentAuto.duration;
 
     const hoverTimer = setTimeout(() => {
@@ -367,6 +370,7 @@ export function FolderTreeExplorer() {
     layout,
     autoStep,
     inView,
+    autoPlaying,
     activeTarget,
     currentAuto.duration,
     currentAuto.clicksTarget,
@@ -595,6 +599,14 @@ export function FolderTreeExplorer() {
               Found
             </span>
           )}
+          {mode === "auto" && (
+            <PlayPauseButton
+              playing={autoPlaying}
+              onToggle={() => setAutoPlaying((p) => !p)}
+              pauseLabel="Pause folder explorer demo"
+              playLabel="Play folder explorer demo"
+            />
+          )}
           {mode === "manual" && (
             <button
               type="button"
@@ -620,7 +632,7 @@ export function FolderTreeExplorer() {
         {mode === "auto" && !reducedMotion && (
           <AutoProgressBar
             key={`${layout}-${autoStep}`}
-            active={inView}
+            active={inView && autoPlaying}
             durationMs={currentAuto.duration}
             tone={isGoalFound ? "green" : "blue"}
           />

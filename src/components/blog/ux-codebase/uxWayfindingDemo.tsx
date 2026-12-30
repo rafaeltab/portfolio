@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   AnimatedPointer,
   AutoProgressBar,
+  PlayPauseButton,
   SegmentedToggle,
   useInView,
   usePrefersReducedMotion,
@@ -359,6 +360,7 @@ export function UxWayfindingDemo() {
 
   // Auto mode state
   const [autoStep, setAutoStep] = useState(0);
+  const [autoPlaying, setAutoPlaying] = useState(true);
   const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | null>(
     null,
   );
@@ -394,6 +396,7 @@ export function UxWayfindingDemo() {
 
   const resetInteraction = (announce = false) => {
     setAutoStep(0);
+    setAutoPlaying(true);
     setPage("home");
     setConfusingPage("home");
     setMenuOpen(false);
@@ -462,7 +465,7 @@ export function UxWayfindingDemo() {
         : currentConfusingAuto.typing;
 
   useEffect(() => {
-    if (!activeTyping || !inView) return;
+    if (!activeTyping || !inView || !autoPlaying) return;
     const fullText = activeTyping === "email" ? DEMO_EMAIL : DEMO_PASSWORD;
     let count = 0;
     let intervalId: ReturnType<typeof setInterval> | undefined;
@@ -480,7 +483,7 @@ export function UxWayfindingDemo() {
       clearTimeout(startTimer);
       if (intervalId) clearInterval(intervalId);
     };
-  }, [activeTyping, autoStep, inView]);
+  }, [activeTyping, autoStep, inView, autoPlaying]);
 
   // Manual mode: move focus to sidebar on login, or heading on action pages
   const activeManualPage =
@@ -601,7 +604,7 @@ export function UxWayfindingDemo() {
 
   // Auto mode timer
   useEffect(() => {
-    if (mode !== "auto" || !inView) return;
+    if (mode !== "auto" || !inView || !autoPlaying) return;
 
     const total =
       layout === "clear"
@@ -647,6 +650,7 @@ export function UxWayfindingDemo() {
     layout,
     autoStep,
     inView,
+    autoPlaying,
     activeTarget,
     currentClearAuto.duration,
     currentClearAuto.typing,
@@ -845,6 +849,14 @@ export function UxWayfindingDemo() {
               Found
             </span>
           )}
+          {mode === "auto" && (
+            <PlayPauseButton
+              playing={autoPlaying}
+              onToggle={() => setAutoPlaying((p) => !p)}
+              pauseLabel="Pause wayfinding demo"
+              playLabel="Play wayfinding demo"
+            />
+          )}
           {mode === "manual" && (
             <button
               type="button"
@@ -869,7 +881,7 @@ export function UxWayfindingDemo() {
         {mode === "auto" && !reducedMotion && (
           <AutoProgressBar
             key={`${layout}-${autoStep}`}
-            active={inView}
+            active={inView && autoPlaying}
             durationMs={
               layout === "clear"
                 ? currentClearAuto.duration

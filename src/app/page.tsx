@@ -104,6 +104,30 @@ export default function Home() {
   );
 }
 
+const TECH_BADGES = {
+  typescript: { variant: "teal", label: "TypeScript" },
+  effect: { variant: "purple", label: "Effect" },
+  react: { variant: "blue", label: "React" },
+  fastify: { variant: "orange", label: "Fastify" },
+  graphql: { variant: "red", label: "GraphQL" },
+  nats: { variant: "lime", label: "NATS" },
+  openSearch: { variant: "yellow", label: "OpenSearch" },
+  openTelemetry: { variant: "green", label: "OpenTelemetry" },
+  ddd: { variant: "orange", label: "DDD" },
+  rust: { variant: "blue", label: "Rust" },
+  eventSourcing: { variant: "red", label: "Event sourcing" },
+  kurrentDb: { variant: "yellow", label: "KurrentDB" },
+  redis: { variant: "purple", label: "Redis" },
+  kafka: { variant: "green", label: "Kafka" },
+  grpc: { variant: "lime", label: "gRPC" },
+  kubernetes: { variant: "red", label: "Kubernetes" },
+} as const;
+
+function TechBadge({ tech }: { tech: keyof typeof TECH_BADGES }) {
+  const { variant, label } = TECH_BADGES[tech];
+  return <Badge variant={variant} label={label} />;
+}
+
 function PracticeSection({
   threadElement,
   sectionColor,
@@ -173,14 +197,14 @@ function PracticeSection({
                 <h3 className="font-semibold">WallpaperDB</h3>
                 <p className="mb-2">Event-driven wallpaper platform.</p>
                 <div className="text-sm flex flex-row flex-wrap gap-2">
-                  <Badge variant="teal" label="TypeScript" />
-                  <Badge variant="purple" label="Effect" />
-                  <Badge variant="blue" label="React" />
-                  <Badge variant="orange" label="Fastify" />
-                  <Badge variant="red" label="GraphQL" />
-                  <Badge variant="green" label="NATS" />
-                  <Badge variant="yellow" label="OpenSearch" />
-                  <Badge variant="lime" label="OpenTelemetry" />
+                  <TechBadge tech="typescript" />
+                  <TechBadge tech="effect" />
+                  <TechBadge tech="react" />
+                  <TechBadge tech="fastify" />
+                  <TechBadge tech="graphql" />
+                  <TechBadge tech="nats" />
+                  <TechBadge tech="openSearch" />
+                  <TechBadge tech="openTelemetry" />
                 </div>
               </div>
 
@@ -188,11 +212,11 @@ function PracticeSection({
                 <h3 className="font-semibold">Porti</h3>
                 <p className="mb-2">Source control service.</p>
                 <div className="text-sm flex flex-row flex-wrap gap-2">
-                  <Badge variant="orange" label="DDD" />
-                  <Badge variant="blue" label="Rust" />
-                  <Badge variant="red" label="Event sourcing" />
-                  <Badge variant="green" label="Open Telementry" />
-                  <Badge variant="yellow" label="KurrentDB" />
+                  <TechBadge tech="ddd" />
+                  <TechBadge tech="rust" />
+                  <TechBadge tech="eventSourcing" />
+                  <TechBadge tech="openTelemetry" />
+                  <TechBadge tech="kurrentDb" />
                 </div>
               </div>
 
@@ -200,12 +224,12 @@ function PracticeSection({
                 <h3 className="font-semibold">Messaging system</h3>
                 <p className="mb-2">Microservice messaging system.</p>
                 <div className="text-sm flex flex-row flex-wrap gap-2">
-                  <Badge variant="purple" label="Redis" />
-                  <Badge variant="blue" label="Rust" />
-                  <Badge variant="teal" label="Typescript" />
-                  <Badge variant="green" label="Kafka" />
-                  <Badge variant="lime" label="gRPC" />
-                  <Badge variant="red" label="Kubernetes" />
+                  <TechBadge tech="redis" />
+                  <TechBadge tech="rust" />
+                  <TechBadge tech="typescript" />
+                  <TechBadge tech="kafka" />
+                  <TechBadge tech="grpc" />
+                  <TechBadge tech="kubernetes" />
                 </div>
               </div>
             </div>

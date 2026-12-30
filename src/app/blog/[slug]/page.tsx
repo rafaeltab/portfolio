@@ -14,12 +14,18 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const post = getPost((await params).slug);
+  const { slug } = await params;
+  const post = getPost(slug);
   if (!post) notFound();
 
   return {
     title: `${post.data.title} | Rafaeltab`,
     description: post.data.description,
+    alternates: {
+      types: {
+        "text/markdown": `/blog/${slug}/md`,
+      },
+    },
   };
 }
 

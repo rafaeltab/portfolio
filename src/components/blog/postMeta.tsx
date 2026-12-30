@@ -32,7 +32,7 @@ export function PostTags({ tags }: { tags: string[] }) {
     <ul className="flex flex-wrap gap-2 text-xs" aria-label="Tags">
       {tags.map((tag) => (
         <li key={tag}>
-          <Badge variant="blue" label={tag} />
+          <Badge variant="brand" label={tag} />
         </li>
       ))}
     </ul>

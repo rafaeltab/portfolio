@@ -84,7 +84,7 @@ function Body({ children }: React.PropsWithChildren) {
         </Container>
       </header>
 
-      <main className="h-screen overflow-y-scroll">{children}</main>
+      <main className="min-h-screen">{children}</main>
 
       <Analytics />
     </>

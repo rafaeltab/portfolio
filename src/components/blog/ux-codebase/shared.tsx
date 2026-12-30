@@ -183,3 +183,52 @@ export function AnimatedPointer({
     </div>
   );
 }
+
+const PROGRESS_TONES = {
+  blue: "bg-blue-500/75 dark:bg-blue-400/75",
+  amber: "bg-amber-500/80 dark:bg-amber-400/80",
+  green: "bg-green-500/80 dark:bg-green-400/80",
+} as const;
+
+/**
+ * Razor-thin top-edge progress bar showing time remaining until the next
+ * automatic step. Supports either CSS duration-based animation (`durationMs`)
+ * or direct rAF-driven progress (`progress` in [0, 1]).
+ */
+export function AutoProgressBar({
+  active,
+  durationMs,
+  progress,
+  tone = "blue",
+}: {
+  active: boolean;
+  durationMs?: number;
+  progress?: number;
+  tone?: keyof typeof PROGRESS_TONES;
+}) {
+  if (!active && progress === undefined) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] overflow-hidden bg-neutral-200/60 dark:bg-neutral-800/70"
+    >
+      {progress !== undefined ? (
+        <div
+          className={`h-full w-full origin-left transition-colors duration-300 ${PROGRESS_TONES[tone]}`}
+          style={{
+            transform: `scaleX(${Math.max(0, Math.min(1, progress))})`,
+          }}
+        />
+      ) : (
+        <div
+          className={`auto-progress-fill h-full w-full transition-colors duration-300 ${PROGRESS_TONES[tone]}`}
+          style={{
+            animationDuration: `${durationMs ?? 2000}ms`,
+            animationPlayState: active ? "running" : "paused",
+          }}
+        />
+      )}
+    </div>
+  );
+}

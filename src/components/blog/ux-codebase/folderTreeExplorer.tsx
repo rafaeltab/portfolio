@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AnimatedPointer,
+  AutoProgressBar,
   SegmentedToggle,
   useInView,
   usePrefersReducedMotion,
@@ -616,6 +617,14 @@ export function FolderTreeExplorer() {
           switching ? "scale-[0.99] opacity-40" : "scale-100 opacity-100"
         }`}
       >
+        {mode === "auto" && !reducedMotion && (
+          <AutoProgressBar
+            key={`${layout}-${autoStep}`}
+            active={inView}
+            durationMs={currentAuto.duration}
+            tone={isGoalFound ? "green" : "blue"}
+          />
+        )}
         <div className="mb-2 border-b border-solid border-neutral-100 pb-1.5 font-mono text-[11px] text-neutral-400 dark:border-neutral-900 dark:text-neutral-500">
           repo/
         </div>

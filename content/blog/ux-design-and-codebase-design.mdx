@@ -149,7 +149,7 @@ Consistency works at two levels:
 1. **Linting and formatting:** A linter acts like an automated spellchecker for code patterns—automating style, imports, and naming conventions so nobody wastes mental energy debating them, and the codebase doesn't slowly drift.
 2. **Architectural consistency:** Have *one* clear way to define an endpoint, fetch data, handle errors, or structure a module. Enforce it through types, built-in lint rules (like `no-restricted-imports` or `eslint-plugin-boundaries`), or custom lint rules—all of which beat a Markdown guidelines doc that humans skim and agents easily forget. Treat violations in new code as CI-blocking errors while migrating legacy files incrementally.
 
-In real codebases, it gets a lot worse than three competing patterns. Often you're looking at dozens of half-finished migrations from different eras—so many that even the tech lead isn't sure what you're supposed to be doing anymore—leaving an intern to guess which one is "the real one" and a coding agent to copy whichever file it opened first (or invent yet another pattern on top).
+In real codebases, it gets a lot worse than three competing patterns. Often you're looking at dozens of half-finished migrations from different eras—so many that even the tech lead isn't sure what you're supposed to be doing anymore—leaving an intern to guess which one is "the real one" (when sometimes the real one doesn't even exist) and a coding agent to copy whichever file it opened first, or invent yet another pattern on top.
 
 Follow how adding a single lint rule turns an inconsistent API layer into a self-enforcing pattern (or select any stage to jump ahead):
 

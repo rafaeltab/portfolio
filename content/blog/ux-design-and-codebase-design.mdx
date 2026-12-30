@@ -97,9 +97,11 @@ Think of it like a restaurant menu versus the kitchen. If someone has to wade th
 
 In a web app, top-level navigation narrows your choices immediately. In a codebase, your top-level directories do the same job.
 
-In a multi-app repository, a reliable first cut is to **separate by primary type first**: applications (`apps/`), reusable packages (`packages/`), scripts (`scripts/`), configuration (`config/`), and infrastructure (`infra/`). Inside `apps/`, keep each application separate from every other application, and separate from shared libraries. *(If you're working in a smaller single-app repo, don't force a monorepo—apply the exact same idea inside `src/` by grouping around features like `billing/`, `settings/`, and `auth/` instead of dumping unrelated files into `helpers/` or `utils/`.)*
+In a multi-app repository, a reliable first cut is to **separate by primary type first**: applications (`apps/`), reusable packages (`packages/`), scripts (`scripts/`), configuration (`config/`), and infrastructure (`infra/`). Inside `apps/`, keep each application separate from every other application.
 
-Test that top-level layout against four completely different journeys:
+If you're working in a smaller single-app repo, don't force a monorepo. Apply the same idea inside `src/` by grouping around features like `billing/`, `settings/`, and `auth/` instead of dumping unrelated files into `helpers/` or `utils/`.
+
+In practice, you should test your entire folder structure against real journeys. Starting from the top level, look at four completely different ones:
 
 - *"I need to find the settings page for our mobile app"* → `apps/mobile/...`
 - *"I need to find how settings are handled in the backend"* → `apps/api/settings/...`
@@ -116,7 +118,7 @@ For both humans and coding agents, good folder structure is pure wayfinding: few
 
 ### Speaking the same language
 
-In UX, ambiguous labels (like hiding invoice exports under `Tax info`) break trust. In a codebase—especially with interns and coding agents—ambiguous domain words silently cause bugs.
+In UX, ambiguous labels (like hiding invoice exports under `Tax info`) break trust. In a codebase—especially with interns and coding agents—ambiguous domain words silently cause bugs. Domain-Driven Design calls the solution **ubiquitous language**: everyone on the team, and every file in the repo, uses the same words to mean the same things.
 
 Take the word **`Charge`**:
 
@@ -145,9 +147,9 @@ Once someone finds the right folder and speaks the right language, the next ques
 Consistency works at two levels:
 
 1. **Linting and formatting:** A linter acts like an automated spellchecker for code patterns—automating style, imports, and naming conventions so nobody wastes mental energy debating them, and the codebase doesn't slowly drift.
-2. **Architectural consistency:** Have *one* clear way to define an endpoint, fetch data, handle errors, or structure a module. Prefer enforcing it through types and built-in lint rules (like `no-restricted-imports` or `eslint-plugin-boundaries`) before writing custom lint plugins, and treat violations in new code as CI-blocking errors while migrating legacy files incrementally.
+2. **Architectural consistency:** Have *one* clear way to define an endpoint, fetch data, handle errors, or structure a module. Enforce it through types, built-in lint rules (like `no-restricted-imports` or `eslint-plugin-boundaries`), or custom lint rules—all of which beat a Markdown guidelines doc that humans skim and agents easily forget. Treat violations in new code as CI-blocking errors while migrating legacy files incrementally.
 
-When a codebase accumulates three competing patterns from three different eras, an intern has to guess which one is "the real one," and a coding agent will happily copy whichever file it opened first—or invent a fourth pattern on top.
+In real codebases, it gets a lot worse than three competing patterns. Often you're looking at five or six half-finished migrations from different eras, leaving an intern to guess which one is "the real one" and a coding agent to copy whichever file it opened first—or invent yet another pattern on top.
 
 Follow how adding a single lint rule turns an inconsistent API layer into a self-enforcing pattern (or select any stage to jump ahead):
 

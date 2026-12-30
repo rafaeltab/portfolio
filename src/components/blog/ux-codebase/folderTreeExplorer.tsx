@@ -292,6 +292,7 @@ export function FolderTreeExplorer() {
     setHoveredTarget(null);
     setPressedTarget(null);
     setPointerPos(null);
+    if (treeRef.current) treeRef.current.scrollTop = 0;
     setSrAnnouncement(announce ? "Folder explorer reset." : "");
     if (announce) {
       requestAnimationFrame(() => treeRef.current?.focus());
@@ -384,16 +385,30 @@ export function FolderTreeExplorer() {
 
       const boxRect = box.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
+      const relTop = targetRect.top - boxRect.top + box.scrollTop;
+      const relBottom = relTop + targetRect.height;
+
+      // Keep the active item comfortably visible inside the tree container without scrolling the page
+      if (autoStep === 0 && box.scrollTop !== 0) {
+        box.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+      } else if (relBottom > box.scrollTop + box.clientHeight - 24) {
+        box.scrollTo({
+          top: relBottom - box.clientHeight + 28,
+          behavior: reducedMotion ? "auto" : "smooth",
+        });
+      } else if (relTop < box.scrollTop + 24) {
+        box.scrollTo({
+          top: Math.max(0, relTop - 28),
+          behavior: reducedMotion ? "auto" : "smooth",
+        });
+      }
+
       setPointerPos({
         x:
           targetRect.left -
           boxRect.left +
           Math.min(targetRect.width * 0.6, 130),
-        y:
-          targetRect.top -
-          boxRect.top +
-          box.scrollTop +
-          targetRect.height * 0.6,
+        y: relTop + targetRect.height * 0.6,
       });
     };
 
@@ -403,7 +418,7 @@ export function FolderTreeExplorer() {
       clearTimeout(delayTimer);
       window.removeEventListener("resize", updatePosition);
     };
-  }, [mode, layout, autoStep, activeTarget]);
+  }, [mode, layout, autoStep, activeTarget, reducedMotion]);
 
   const expandedSet = new Set(
     mode === "auto" ? currentAuto.expanded : manualExpanded,
@@ -590,7 +605,7 @@ export function FolderTreeExplorer() {
         ref={treeRef}
         tabIndex={mode === "manual" ? -1 : undefined}
         aria-hidden={mode === "auto" ? true : undefined}
-        className={`relative h-[350px] overflow-y-auto rounded-md border border-solid border-neutral-200 bg-white p-3 outline-none transition-all duration-200 ease-out dark:border-neutral-800 dark:bg-neutral-950/60 ${
+        className={`relative h-[380px] overflow-y-auto rounded-md border border-solid border-neutral-200 bg-white p-3 outline-none transition-all duration-200 ease-out dark:border-neutral-800 dark:bg-neutral-950/60 ${
           switching ? "scale-[0.99] opacity-40" : "scale-100 opacity-100"
         }`}
       >

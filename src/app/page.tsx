@@ -95,7 +95,9 @@ export default function Home() {
               </Balancer>
             </h3>
           </div>
-          <InspireGrid color={sectionColors[2].hoverColor} />
+          <FeatureFlagged flag="homeInspireCluster" default>
+            <InspireGrid color={sectionColors[2].hoverColor} />
+          </FeatureFlagged>
         </section>
       </Container>
     </div>

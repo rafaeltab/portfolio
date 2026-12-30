@@ -82,15 +82,14 @@ function scrollToLearnSection(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault();
 
   const heading = document.getElementById("learn");
-  const main = heading?.closest("main");
-  if (!heading || !(main instanceof HTMLElement)) return;
+  if (!heading) return;
 
   const grid =
     document.querySelector<HTMLElement>("#learn-grid .grid") ??
     document.getElementById("learn-grid");
   const headerHeight =
     document.querySelector("header")?.getBoundingClientRect().height ?? 0;
-  const visibleHeight = main.clientHeight - headerHeight;
+  const visibleHeight = window.innerHeight - headerHeight;
   const headingBlockHeight = grid
     ? grid.getBoundingClientRect().top - heading.getBoundingClientRect().top
     : 0;
@@ -101,15 +100,12 @@ function scrollToLearnSection(event: MouseEvent<HTMLAnchorElement>) {
   const showGrid = grid !== null && roomForGrid < 240;
   const target = showGrid ? grid : heading;
   const top =
-    main.scrollTop +
-    target.getBoundingClientRect().top -
-    main.getBoundingClientRect().top -
-    headerHeight;
+    window.scrollY + target.getBoundingClientRect().top - headerHeight;
   const reduceMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
 
-  main.scrollTo({
+  window.scrollTo({
     top,
     behavior: reduceMotion ? "auto" : "smooth",
   });

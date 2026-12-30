@@ -453,11 +453,11 @@ export function UserJourneyGraph() {
                 type="button"
                 aria-current={active ? "step" : undefined}
                 onClick={() => jumpToStep(i)}
-                className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
+                className={`cursor-pointer rounded px-1.5 py-0.5 font-medium transition-colors ${
                   active && id === "export-invoices"
-                    ? "bg-green-100 font-medium text-green-700 dark:bg-green-950/70 dark:text-green-300"
+                    ? "bg-green-100 text-green-700 dark:bg-green-950/70 dark:text-green-300"
                     : active
-                      ? "bg-blue-100 font-medium text-blue-700 dark:bg-blue-950/70 dark:text-blue-300"
+                      ? "bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300"
                       : reached
                         ? "text-neutral-800 dark:text-neutral-200"
                         : "text-neutral-400 dark:text-neutral-500"

@@ -357,9 +357,9 @@ export function ToolingCacheDemo() {
             type="button"
             aria-pressed={edited === node.id}
             onClick={() => selectPackage(node.id)}
-            className={`cursor-pointer rounded-md border border-solid px-2 py-0.5 font-mono text-[11px] transition-colors ${
+            className={`cursor-pointer rounded-md border border-solid px-2 py-0.5 font-mono text-[11px] font-medium transition-colors ${
               edited === node.id
-                ? "border-amber-500 bg-amber-50 font-medium text-amber-900 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-200"
+                ? "border-amber-500 bg-amber-50 text-amber-900 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-200"
                 : "border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800"
             }`}
           >

@@ -5,11 +5,15 @@ export function NavLink(props: { href: string; title: string }) {
 
   if (pathname.startsWith(props.href)) {
     return (
-      <a href={props.href} className="text-blue-500">
+      <a href={props.href} className="text-black dark:text-white">
         {props.title}
       </a>
     );
   } else {
-    return <a href={props.href}>{props.title}</a>;
+    return (
+      <a href={props.href} className="text-neutral-500 dark:text-neutral-400">
+        {props.title}
+      </a>
+    );
   }
 }

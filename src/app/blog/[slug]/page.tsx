@@ -1,0 +1,50 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { mdxComponents } from "@/components/blog/mdxComponents";
+import { PostDate, PostTags } from "@/components/blog/postMeta";
+import { getPost, getPosts } from "@/lib/blog";
+
+type Props = { params: Promise<{ slug: string }> };
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return getPosts().map((post) => ({ slug: post.slugs[0] }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const post = getPost((await params).slug);
+  if (!post) notFound();
+
+  return {
+    title: `${post.data.title} | Rafaeltab`,
+    description: post.data.description,
+  };
+}
+
+export default async function BlogPostPage({ params }: Props) {
+  const post = getPost((await params).slug);
+  if (!post) notFound();
+
+  const { title, description, date, tags, body: Content } = post.data;
+
+  return (
+    <article>
+      <Link href="/blog" className="text-sm text-blue-500 hover:underline">
+        ← Back to blog
+      </Link>
+      <header className="mt-8 mb-10 flex flex-col gap-4 border-b border-solid pb-8 dark:border-neutral-800 border-neutral-200">
+        <PostDate date={date} />
+        <h1 className="text-4xl font-bold tracking-tight">{title}</h1>
+        <p className="text-lg dark:text-neutral-400 text-neutral-600">
+          {description}
+        </p>
+        <PostTags tags={tags} />
+      </header>
+      <div className="blog-prose prose prose-neutral dark:prose-invert max-w-none">
+        <Content components={mdxComponents} />
+      </div>
+    </article>
+  );
+}

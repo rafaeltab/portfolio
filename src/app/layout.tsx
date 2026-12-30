@@ -12,6 +12,7 @@ import { ThemeSwitch } from "@/components/themeSwitch";
 import { LDProvider } from "launchdarkly-react-client-sdk";
 import { useFeatureFlags } from "@/types/flagSet";
 import { HeroVariantProvider } from "@/components/heroVariant";
+import { useBlogEnabled } from "@/hooks/useBlogStatus";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -44,6 +45,7 @@ function Providers({ children }: React.PropsWithChildren) {
 
 function Body({ children }: React.PropsWithChildren) {
   const { techPage, projectsPage, timelinePage } = useFeatureFlags();
+  const blogEnabled = useBlogEnabled();
 
   return (
     <>
@@ -53,7 +55,7 @@ function Body({ children }: React.PropsWithChildren) {
             <nav className="flex items-center h-16 gap-12 text-sm">
               <Link href="/">
                 <Image
-                  src={"MyProfilePicFullNoBack.svg"}
+                  src={"/MyProfilePicFullNoBack.svg"}
                   alt={"Rafaeltab"}
                   width={140}
                   height={140}
@@ -72,6 +74,7 @@ function Body({ children }: React.PropsWithChildren) {
                 {timelinePage == true ? (
                   <NavLink href="/timeline" title="Timeline" />
                 ) : null}
+                {blogEnabled ? <NavLink href="/blog" title="Blog" /> : null}
               </div>
               <div className="ml-auto">
                 <ThemeSwitch />

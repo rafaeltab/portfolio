@@ -19,17 +19,17 @@ interface PkgNode {
   y: number;
 }
 
-const NODE_WIDTH = 136;
-const NODE_HEIGHT = 46;
+const NODE_WIDTH = 148;
+const NODE_HEIGHT = 50;
 const HALF_W = NODE_WIDTH / 2;
 const HALF_H = NODE_HEIGHT / 2;
 
 const NODES: PkgNode[] = [
-  { id: "web", label: "apps/web", x: 100, y: 58 },
-  { id: "mobile", label: "apps/mobile", x: 300, y: 58 },
-  { id: "api", label: "apps/api", x: 500, y: 58 },
-  { id: "billing", label: "packages/billing", x: 200, y: 174 },
-  { id: "logger", label: "packages/logger", x: 400, y: 174 },
+  { id: "web", label: "apps/web", x: 92, y: 60 },
+  { id: "mobile", label: "apps/mobile", x: 280, y: 60 },
+  { id: "api", label: "apps/api", x: 468, y: 60 },
+  { id: "billing", label: "packages/billing", x: 186, y: 178 },
+  { id: "logger", label: "packages/logger", x: 374, y: 178 },
 ];
 
 const NODE_MAP = Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<
@@ -72,7 +72,7 @@ function depEdgePath(edge: DepEdge): string {
     const y1 = from.y - HALF_H;
     const x2 = to.x;
     const y2 = to.y - HALF_H;
-    return `M ${x1} ${y1} Q 300 -10, ${x2} ${y2 - 2}`;
+    return `M ${x1} ${y1} Q 280 -10, ${x2} ${y2 - 2}`;
   }
 
   // Same-row adjacent (mobile -> api, billing -> logger): straight horizontal between facing edges
@@ -176,7 +176,7 @@ export function ToolingCacheDemo() {
     <section
       ref={containerRef}
       aria-label="Build cache and dependency boundary demo"
-      className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
+      className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-3 sm:p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
     >
       {/* Static screen-reader & SSR summary covering BOTH Tangled and Clean topologies */}
       <div className="sr-only">
@@ -199,7 +199,7 @@ export function ToolingCacheDemo() {
         {srAnnouncement}
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
         <SegmentedToggle
           label="Boundary structure"
           options={ARCH_OPTIONS}
@@ -207,13 +207,15 @@ export function ToolingCacheDemo() {
           onChange={handleArchChange}
         />
 
-        <div className="flex items-center gap-2 text-xs tabular-nums">
-          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-            Rebuilt: {rebuiltCount}
-          </span>
-          <span className="rounded-full bg-green-100 px-2.5 py-0.5 font-medium text-green-800 dark:bg-green-950/60 dark:text-green-300">
-            Cached: {cachedCount}
-          </span>
+        <div className="flex w-full items-center justify-between gap-2 text-xs tabular-nums sm:w-auto sm:justify-end">
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+              Rebuilt: {rebuiltCount}
+            </span>
+            <span className="rounded-full bg-green-100 px-2.5 py-0.5 font-medium text-green-800 dark:bg-green-950/60 dark:text-green-300">
+              Cached: {cachedCount}
+            </span>
+          </div>
           <PlayPauseButton
             playing={playing}
             onToggle={() => setUserPlaying(!playing)}
@@ -225,9 +227,9 @@ export function ToolingCacheDemo() {
       </div>
 
       {/* Interactive SVG Graph */}
-      <div className="relative overflow-hidden rounded-md border border-solid border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-950/60">
+      <div className="relative overflow-hidden rounded-md border border-solid border-neutral-200 bg-white p-2.5 sm:p-3 dark:border-neutral-800 dark:bg-neutral-950/60">
         <svg
-          viewBox="0 0 600 220"
+          viewBox="0 0 560 226"
           className="block h-auto w-full select-none"
           aria-hidden="true"
         >
@@ -321,16 +323,16 @@ export function ToolingCacheDemo() {
                   x={node.x}
                   y={node.y - 3}
                   textAnchor="middle"
-                  fontSize={11.5}
+                  fontSize={12.5}
                   className={`font-mono font-medium transition-colors duration-300 ${labelClass}`}
                 >
                   {node.label}
                 </text>
                 <text
                   x={node.x}
-                  y={node.y + 13}
+                  y={node.y + 14}
                   textAnchor="middle"
-                  fontSize={10}
+                  fontSize={10.5}
                   className={`transition-colors duration-300 ${labelClass} opacity-80`}
                 >
                   {statusText}

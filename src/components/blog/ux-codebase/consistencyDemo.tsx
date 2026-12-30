@@ -86,7 +86,7 @@ const HighlightedCode = memo(function HighlightedCode({
   }
 
   return (
-    <pre className="m-0 overflow-x-auto font-mono text-[11.5px] leading-[22px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <pre className="m-0 overflow-x-auto font-mono text-[10.5px] leading-[22px] [scrollbar-width:none] sm:text-[11.5px] [&::-webkit-scrollbar]:hidden">
       <code>
         {parts.map((part, i) => {
           let nextNonSpaceText = "";
@@ -219,7 +219,7 @@ function FileStatus({
   return (
     <span
       key={status}
-      className={`consistency-status-pop origin-right text-[11px] ${colorClass}`}
+      className={`consistency-status-pop shrink-0 origin-right text-[11px] ${colorClass}`}
     >
       {label}
     </span>
@@ -411,7 +411,7 @@ export function ConsistencyDemo() {
     <section
       ref={containerRef}
       aria-label="Codebase consistency and lint workflow animation"
-      className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
+      className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-3 sm:p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
     >
       {/* Static screen-reader & SSR narrative with concrete pattern */}
       <div className="sr-only">
@@ -436,10 +436,10 @@ export function ConsistencyDemo() {
         {srAnnouncement}
       </div>
 
-      {/* Header bar: stage selector + play/pause icon */}
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+      {/* Header bar: stage selector (2x2 on mobile, inline on sm+) + play/pause icon */}
+      <div className="mb-2 flex items-start justify-between gap-2 sm:items-center">
         <div
-          className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-neutral-200/80 p-0.5 dark:bg-neutral-950/70"
+          className="grid flex-1 grid-cols-2 gap-1 rounded-lg bg-neutral-200/80 p-0.5 sm:inline-flex sm:flex-none sm:flex-wrap sm:items-center dark:bg-neutral-950/70"
           role="group"
           aria-label="Animation stage"
         >
@@ -451,7 +451,7 @@ export function ConsistencyDemo() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => jumpToStage(s.id)}
-                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`cursor-pointer rounded-md px-2 py-1 text-center text-xs font-medium whitespace-nowrap transition-colors sm:px-2.5 ${
                   active
                     ? "bg-white text-neutral-900 shadow-xs dark:bg-neutral-800 dark:text-neutral-100"
                     : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200"
@@ -463,15 +463,17 @@ export function ConsistencyDemo() {
           })}
         </div>
 
-        <PlayPauseButton
-          playing={playing}
-          onToggle={() => setUserPlaying(!playing)}
-          pauseLabel="Pause consistency animation"
-          playLabel="Play consistency animation"
-          progress={
-            !reducedMotion ? effectiveTime / STAGE_DURATIONS_MS[stage] : undefined
-          }
-        />
+        <div className="shrink-0">
+          <PlayPauseButton
+            playing={playing}
+            onToggle={() => setUserPlaying(!playing)}
+            pauseLabel="Pause consistency animation"
+            playLabel="Play consistency animation"
+            progress={
+              !reducedMotion ? effectiveTime / STAGE_DURATIONS_MS[stage] : undefined
+            }
+          />
+        </div>
       </div>
 
       {/* Plain-English 1-line stage caption (fixed min-height so wrapping never shifts layout) */}
@@ -485,13 +487,13 @@ export function ConsistencyDemo() {
         className="relative overflow-hidden rounded-md border border-solid border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950/70"
       >
         {/* Lint status bar */}
-        <div className="flex h-8 items-center justify-between border-b border-solid border-neutral-200 bg-neutral-50/80 px-3 font-mono text-[11px] dark:border-neutral-800 dark:bg-neutral-900/70">
-          <span className="text-neutral-500 dark:text-neutral-400">
+        <div className="flex min-h-8 items-center justify-between gap-2 border-b border-solid border-neutral-200 bg-neutral-50/80 px-3 py-1.5 font-mono text-[11px] dark:border-neutral-800 dark:bg-neutral-900/70">
+          <span className="min-w-0 truncate text-neutral-500 dark:text-neutral-400">
             {stage === 0
               ? "eslint: no route-pattern rule"
               : "eslint: local/require-define-route"}
           </span>
-          <div className="flex items-center gap-1.5 font-sans text-[11px] font-medium">
+          <div className="flex shrink-0 items-center gap-1.5 font-sans text-[11px] font-medium">
             <span
               className={`rounded-full px-2 py-0.5 transition-colors duration-300 ease-out ${statusClass}`}
             >
@@ -517,14 +519,14 @@ export function ConsistencyDemo() {
         </div>
 
         {/* File 1: users/handler.ts */}
-        <div className="border-b border-solid border-neutral-100 px-3.5 py-2.5 dark:border-neutral-900">
+        <div className="border-b border-solid border-neutral-100 px-3 py-2.5 sm:px-3.5 dark:border-neutral-900">
           <div className="mb-1 flex h-4 items-center justify-between gap-2">
-            <span className="font-mono text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+            <span className="min-w-0 truncate font-mono text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
               apps/api/users/handler.ts
             </span>
             <FileStatus
               status={usersStatus}
-              warnText="⚠ Use defineRoute() instead of class controller"
+              warnText="⚠ Use defineRoute()"
             />
           </div>
           <div className="h-[22px] overflow-hidden">
@@ -539,14 +541,14 @@ export function ConsistencyDemo() {
         </div>
 
         {/* File 2: orders/handler.ts */}
-        <div className="border-b border-solid border-neutral-100 px-3.5 py-2.5 dark:border-neutral-900">
+        <div className="border-b border-solid border-neutral-100 px-3 py-2.5 sm:px-3.5 dark:border-neutral-900">
           <div className="mb-1 flex h-4 items-center justify-between gap-2">
-            <span className="font-mono text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+            <span className="min-w-0 truncate font-mono text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
               apps/api/orders/handler.ts
             </span>
             <FileStatus
               status={ordersStatus}
-              warnText="⚠ Use defineRoute() instead of raw handler"
+              warnText="⚠ Use defineRoute()"
             />
           </div>
           <div className="h-[22px] overflow-hidden">
@@ -561,9 +563,9 @@ export function ConsistencyDemo() {
         </div>
 
         {/* File 3: invoices/handler.ts */}
-        <div className="border-b border-solid border-neutral-100 px-3.5 py-2.5 dark:border-neutral-900">
+        <div className="border-b border-solid border-neutral-100 px-3 py-2.5 sm:px-3.5 dark:border-neutral-900">
           <div className="mb-1 flex h-4 items-center justify-between gap-2">
-            <span className="font-mono text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+            <span className="min-w-0 truncate font-mono text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
               apps/api/invoices/handler.ts
             </span>
             <FileStatus status={invoicesChecked ? "fixed" : "none"} />
@@ -575,19 +577,19 @@ export function ConsistencyDemo() {
 
         {/* File 4: billing/handler.ts */}
         <div
-          className={`px-3.5 py-2.5 transition-opacity duration-300 ${
+          className={`px-3 py-2.5 transition-opacity duration-300 sm:px-3.5 ${
             billingVisible ? "opacity-100" : "opacity-35"
           }`}
         >
           <div className="mb-1 flex h-4 items-center justify-between gap-2">
-            <span className="font-mono text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+            <span className="min-w-0 truncate font-mono text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
               {billingVisible
                 ? "apps/api/billing/handler.ts (new)"
                 : "apps/api/billing/handler.ts"}
             </span>
             <FileStatus
               status={billingStatus}
-              warnText="⚠ Caught immediately: use defineRoute()"
+              warnText="⚠ Caught: use defineRoute()"
             />
           </div>
           <div className="h-[22px] overflow-hidden">

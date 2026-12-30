@@ -208,7 +208,7 @@ export function UserJourneyGraph() {
     <section
       ref={containerRef}
       aria-label="User journey diagram"
-      className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
+      className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-3 sm:p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div aria-hidden="true" className="flex items-center gap-2">

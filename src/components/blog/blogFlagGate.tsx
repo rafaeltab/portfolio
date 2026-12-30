@@ -1,10 +1,34 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { useBlogStatus } from "@/hooks/useBlogStatus";
 
 export function BlogFlagGate({ children }: React.PropsWithChildren) {
   const status = useBlogStatus();
+  const wasLoadingRef = useRef(status === "loading");
+
+  // In production the blog content mounts only after LaunchDarkly resolves,
+  // which happens after the browser's initial hash-scroll check. Re-scroll to
+  // the URL hash once the gated content enters the DOM.
+  useEffect(() => {
+    if (status === "loading") {
+      wasLoadingRef.current = true;
+      return;
+    }
+
+    if (status === "enabled" && wasLoadingRef.current) {
+      wasLoadingRef.current = false;
+      const hash = window.location.hash;
+      if (!hash) return;
+      try {
+        const id = decodeURIComponent(hash.slice(1));
+        document.getElementById(id)?.scrollIntoView();
+      } catch {
+        // Ignore malformed percent-encoding in the URL hash.
+      }
+    }
+  }, [status]);
 
   if (status === "enabled") return children;
 

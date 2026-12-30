@@ -170,6 +170,21 @@ function PracticeSection({
             <Card.MainText>Practice projects</Card.MainText>
             <div className="w-full mx-auto mt-8 mb-8 flex-1 z-20">
               <div className="m-2 p-4 dark:bg-neutral-900 bg-neutral-100 rounded-md hover:scale-105 transition-transform duration-75">
+                <h3 className="font-semibold">WallpaperDB</h3>
+                <p className="mb-2">Event-driven wallpaper platform.</p>
+                <div className="text-sm flex flex-row flex-wrap gap-2">
+                  <Badge variant="teal" label="TypeScript" />
+                  <Badge variant="purple" label="Effect" />
+                  <Badge variant="blue" label="React" />
+                  <Badge variant="orange" label="Fastify" />
+                  <Badge variant="red" label="GraphQL" />
+                  <Badge variant="green" label="NATS" />
+                  <Badge variant="yellow" label="OpenSearch" />
+                  <Badge variant="lime" label="OpenTelemetry" />
+                </div>
+              </div>
+
+              <div className="m-2 p-4 dark:bg-neutral-900 bg-neutral-100 rounded-md hover:scale-105 transition-transform duration-75">
                 <h3 className="font-semibold">Porti</h3>
                 <p className="mb-2">Source control service.</p>
                 <div className="text-sm flex flex-row flex-wrap gap-2">

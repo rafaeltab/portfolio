@@ -836,7 +836,14 @@ export function UxWayfindingDemo() {
             <span className="rounded-full bg-neutral-200/80 px-2 py-0.5 font-medium tabular-nums text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
               Clicks: {clicks}
             </span>
-          ) : null}
+          ) : (
+            <span
+              aria-hidden="true"
+              className="rounded-full px-2 py-0.5 font-medium opacity-0 select-none"
+            >
+              Found
+            </span>
+          )}
           {mode === "manual" && (
             <button
               type="button"

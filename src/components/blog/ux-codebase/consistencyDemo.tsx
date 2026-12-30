@@ -86,7 +86,7 @@ const HighlightedCode = memo(function HighlightedCode({
   }
 
   return (
-    <pre className="m-0 overflow-x-auto font-mono text-[11.5px] leading-relaxed">
+    <pre className="m-0 overflow-x-auto font-mono text-[11.5px] leading-[22px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <code>
         {parts.map((part, i) => {
           let nextNonSpaceText = "";
@@ -134,7 +134,7 @@ const HighlightedCode = memo(function HighlightedCode({
           );
         })}
         {showCaret && !reducedMotion && (
-          <span className="ml-px inline-block h-3.5 w-1.5 translate-y-[2px] animate-pulse bg-blue-500 align-baseline" />
+          <span className="ml-px inline-block h-[13px] w-1.5 animate-pulse bg-blue-500 align-middle" />
         )}
       </code>
     </pre>
@@ -471,8 +471,8 @@ export function ConsistencyDemo() {
         />
       </div>
 
-      {/* Plain-English 1-line stage caption */}
-      <p className="mb-3 text-xs text-neutral-600 dark:text-neutral-400">
+      {/* Plain-English 1-line stage caption (fixed min-height so wrapping never shifts layout) */}
+      <p className="mb-3 min-h-[32px] text-xs text-neutral-600 sm:min-h-[16px] dark:text-neutral-400">
         {STAGES[stage].caption}
       </p>
 
@@ -524,7 +524,7 @@ export function ConsistencyDemo() {
               warnText="⚠ Use defineRoute() instead of class controller"
             />
           </div>
-          <div className="min-h-[20px]">
+          <div className="h-[22px] overflow-hidden">
             <HighlightedCode
               code={usersCode}
               warnPrefixLength={usersWarnLen}
@@ -546,7 +546,7 @@ export function ConsistencyDemo() {
               warnText="⚠ Use defineRoute() instead of raw handler"
             />
           </div>
-          <div className="min-h-[20px]">
+          <div className="h-[22px] overflow-hidden">
             <HighlightedCode
               code={ordersCode}
               warnPrefixLength={ordersWarnLen}
@@ -565,7 +565,7 @@ export function ConsistencyDemo() {
             </span>
             <FileStatus status={invoicesChecked ? "fixed" : "none"} />
           </div>
-          <div className="min-h-[20px]">
+          <div className="h-[22px] overflow-hidden">
             <HighlightedCode code={INVOICES_GOOD} />
           </div>
         </div>
@@ -587,7 +587,7 @@ export function ConsistencyDemo() {
               warnText="⚠ Caught immediately: use defineRoute()"
             />
           </div>
-          <div className="min-h-[20px]">
+          <div className="h-[22px] overflow-hidden">
             {billingVisible ? (
               <HighlightedCode
                 code={billingCode}
@@ -597,9 +597,9 @@ export function ConsistencyDemo() {
                 reducedMotion={reducedMotion}
               />
             ) : (
-              <span className="font-mono text-[11.5px] text-neutral-400 dark:text-neutral-600">
-                {"// new feature added in stage 4"}
-              </span>
+              <pre className="m-0 font-mono text-[11.5px] leading-[22px] text-neutral-400 dark:text-neutral-600">
+                <code>{"// new feature added in stage 4"}</code>
+              </pre>
             )}
           </div>
         </div>

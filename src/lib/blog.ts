@@ -45,17 +45,29 @@ export function getPostSource(slug: string): string | undefined {
   }
 }
 
-/** Estimates reading time in whole minutes (minimum 1). */
+/**
+ * Estimates reading time in whole minutes (minimum 1), including any
+ * interactive visuals annotated with `data-reading-seconds={N}` or `"N"`.
+ */
 export function getReadingTimeMinutes(slug: string): number {
   const raw = getPostSource(slug);
   if (!raw) return 1;
 
   const withoutFrontmatter = raw.replace(/^---[\s\S]*?---\s*/, "");
   const withoutImports = withoutFrontmatter.replace(/^import\s+.*$/gm, "");
+
+  let visualSeconds = 0;
+  for (const match of withoutImports.matchAll(
+    /data-reading-seconds=(?:\{(\d+)\}|"(\d+)")/g,
+  )) {
+    visualSeconds += Number(match[1] ?? match[2] ?? 0);
+  }
+
   const withoutJsxTags = withoutImports.replace(/<[^>]+>/g, " ");
   const words = withoutJsxTags.trim().split(/\s+/).filter(Boolean).length;
+  const totalSeconds = (words / WORDS_PER_MINUTE) * 60 + visualSeconds;
 
-  return Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
+  return Math.max(1, Math.ceil(totalSeconds / 60));
 }
 
 const DEMO_MARKDOWN_FALLBACKS: Record<string, string> = {

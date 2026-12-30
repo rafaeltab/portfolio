@@ -41,7 +41,7 @@ Before deciding where every button goes, you map out the task flow a user natura
 
 Say a user opens a billing app with one goal: **export their invoices**. At any given moment, they can only see where they are and the choices directly in front of them; everything further ahead is still hidden in fog until they take the next step:
 
-<div className="not-prose my-6">
+<div className="not-prose my-6" data-reading-seconds={20}>
   <UserJourneyGraph />
 </div>
 
@@ -58,7 +58,7 @@ With the journey in hand, a handful of core UX principles do the heavy lifting:
 
 Compare a **Confusing** layout (where `Log in` is hidden behind `Get started`, signing up throws a vague error, and invoice exports are tucked under `Tax info` even though there's a `Payments` page right there) against a **Clear** interface shaped around the journey above. Follow **Auto** mode or switch to **Manual** and try finding **Export invoices** yourself:
 
-<div className="not-prose my-6">
+<div className="not-prose my-6" data-reading-seconds={40}>
   <UxWayfindingDemo />
 </div>
 
@@ -110,7 +110,7 @@ In practice, you should test your entire folder structure against real journeys.
 
 Every single one has one obvious home before you've opened a second folder. Compare a **Mixed** `src/` layout against a **Separated** structure. Follow **Auto** mode or switch to **Manual** and find the backend settings logic yourself:
 
-<div className="not-prose my-6">
+<div className="not-prose my-6" data-reading-seconds={20}>
   <FolderTreeExplorer />
 </div>
 
@@ -153,7 +153,7 @@ In real codebases, it gets a lot worse than three competing patterns. Often you'
 
 Follow how adding a single lint rule turns an inconsistent API layer into a self-enforcing pattern (or select any stage to jump ahead):
 
-<div className="not-prose my-6">
+<div className="not-prose my-6" data-reading-seconds={25}>
   <ConsistencyDemo />
 </div>
 
@@ -171,7 +171,7 @@ You're still asking the same questions: *What does this user see, and what does 
 
 Select any package below (or toggle between **Tangled** and **Clean boundaries**) to see how the build cache experiences your structure:
 
-<div className="not-prose my-6">
+<div className="not-prose my-6" data-reading-seconds={15}>
   <ToolingCacheDemo />
 </div>
 

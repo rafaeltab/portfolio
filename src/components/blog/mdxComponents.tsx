@@ -24,34 +24,32 @@ function createHeading(Tag: HeadingTag) {
       <Tag
         id={id}
         className={
-          className
-            ? `flex scroll-mt-24 flex-row items-center gap-2 ${className}`
-            : "flex scroll-mt-24 flex-row items-center gap-2"
+          className ? `scroll-mt-24 ${className}` : "scroll-mt-24"
         }
         {...props}
       >
         <a
           href={`#${id}`}
-          className="peer text-inherit no-underline [font-weight:inherit]"
+          className="group inline-flex items-center gap-2 text-inherit no-underline [font-weight:inherit]"
         >
-          {children}
+          <span>{children}</span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-3.5 shrink-0 text-neutral-400 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 dark:text-neutral-500"
+            aria-hidden="true"
+          >
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+          </svg>
         </a>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-3.5 shrink-0 text-neutral-400 opacity-0 transition-opacity peer-hover:opacity-100 peer-focus-visible:opacity-100 dark:text-neutral-500"
-          aria-hidden="true"
-        >
-          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-        </svg>
       </Tag>
     );
   }

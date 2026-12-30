@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -296,4 +297,45 @@
 }
 .wordcloud textarea {
   min-height: 100px;
+}
+
+/* Shiki emits both themes as CSS variables, pick the one that matches. */
+.blog-prose .shiki {
+  background-color: var(--color-neutral-100);
+  border: 1px solid var(--color-neutral-200);
+}
+
+.dark .blog-prose .shiki {
+  background-color: var(--color-neutral-900);
+  border-color: var(--color-neutral-800);
+}
+
+.blog-prose .shiki code span {
+  color: var(--shiki-light);
+}
+
+.dark .blog-prose .shiki code span {
+  color: var(--shiki-dark);
+}
+
+/* Typography wraps inline code in literal backticks by default. */
+.blog-prose :not(pre) > code {
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  background-color: var(--color-neutral-100);
+}
+
+.dark .blog-prose :not(pre) > code {
+  background-color: var(--color-neutral-800);
+}
+
+.blog-prose :not(pre) > code::before,
+.blog-prose :not(pre) > code::after {
+  content: none;
+}
+
+/* Typography also adds quotation marks around blockquotes. */
+.blog-prose blockquote p::before,
+.blog-prose blockquote p::after {
+  content: none;
 }

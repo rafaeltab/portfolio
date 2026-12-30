@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  AnimatedPointer,
+  SegmentedToggle,
+  useInView,
+  usePrefersReducedMotion,
+} from "./shared";
 
-type LayoutMode = "confusing" | "structured";
-type ControlMode = "auto" | "free";
+type LayoutMode = "confusing" | "clear";
+type ControlMode = "auto" | "manual";
 
-type StructuredPage =
+type ClearPage =
   | "home"
   | "pricing"
   | "signup"
@@ -24,8 +30,8 @@ type ConfusingPage =
   | "account"
   | "tax-info";
 
-interface StructuredAutoStep {
-  page: StructuredPage;
+interface ClearAutoStep {
+  page: ClearPage;
   menuOpen: boolean;
   found: boolean;
   target: string | null;
@@ -38,7 +44,7 @@ interface StructuredAutoStep {
 const DEMO_EMAIL = "rafael@example.com";
 const DEMO_PASSWORD = "••••••••••";
 
-const STRUCTURED_AUTO_STEPS: StructuredAutoStep[] = [
+const CLEAR_AUTO_STEPS: ClearAutoStep[] = [
   {
     page: "home",
     menuOpen: false,
@@ -250,26 +256,104 @@ const CONFUSING_AUTO_STEPS: ConfusingAutoStep[] = [
   },
 ];
 
-const toggleBase =
-  "relative z-10 cursor-pointer rounded-md px-3 py-1 text-center text-xs font-medium transition-colors duration-200";
-const toggleActive = "text-neutral-900 dark:text-neutral-100";
-const toggleInactive =
-  "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200";
-
-const LOGGED_IN_PAGES: StructuredPage[] = [
+const LOGGED_IN_PAGES: ClearPage[] = [
   "dashboard",
   "settings",
   "invoices",
   "projects",
 ];
 
+const LAYOUT_OPTIONS = [
+  { value: "confusing", label: "Confusing" },
+  { value: "clear", label: "Clear" },
+] as const;
+
+const MODE_OPTIONS = [
+  { value: "auto", label: "Auto" },
+  { value: "manual", label: "Manual" },
+] as const;
+
+function FakeCredentialFields({
+  email,
+  password,
+  emailPlaceholder,
+  passwordPlaceholder,
+  isTypingEmail,
+  isTypingPassword,
+  emailTarget,
+  passwordTarget,
+  reducedMotion,
+}: {
+  email: string;
+  password: string;
+  emailPlaceholder: string;
+  passwordPlaceholder: string;
+  isTypingEmail: boolean;
+  isTypingPassword: boolean;
+  emailTarget?: string;
+  passwordTarget?: string;
+  reducedMotion: boolean;
+}) {
+  return (
+    <>
+      <div
+        data-auto-target={emailTarget}
+        aria-label={`Email (auto-filled): ${DEMO_EMAIL}`}
+        className={`flex h-8 items-center rounded-md border border-solid px-3 transition-colors ${
+          isTypingEmail
+            ? "border-neutral-500 bg-white text-neutral-900 dark:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-100"
+            : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
+        }`}
+      >
+        <span aria-hidden="true">
+          {email || (
+            <span className="text-neutral-400 dark:text-neutral-500">
+              {emailPlaceholder}
+            </span>
+          )}
+        </span>
+        {isTypingEmail && !reducedMotion && (
+          <span
+            aria-hidden="true"
+            className="ml-0.5 inline-block h-3.5 w-px animate-pulse bg-neutral-800 dark:bg-neutral-200"
+          />
+        )}
+      </div>
+      <div
+        data-auto-target={passwordTarget}
+        aria-label="Password (auto-filled)"
+        className={`flex h-8 items-center rounded-md border border-solid px-3 transition-colors ${
+          isTypingPassword
+            ? "border-neutral-500 bg-white text-neutral-900 dark:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-100"
+            : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
+        }`}
+      >
+        <span aria-hidden="true">
+          {password || (
+            <span className="text-neutral-400 dark:text-neutral-500">
+              {passwordPlaceholder}
+            </span>
+          )}
+        </span>
+        {isTypingPassword && !reducedMotion && (
+          <span
+            aria-hidden="true"
+            className="ml-0.5 inline-block h-3.5 w-px animate-pulse bg-neutral-800 dark:bg-neutral-200"
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
 export function UxWayfindingDemo() {
-  const [layout, setLayout] = useState<LayoutMode>("structured");
-  const [mode, setMode] = useState<ControlMode>("auto");
+  const reducedMotion = usePrefersReducedMotion();
+  const [layout, setLayout] = useState<LayoutMode>("clear");
+  const [userMode, setUserMode] = useState<ControlMode | null>(null);
+  const mode: ControlMode = userMode ?? (reducedMotion ? "manual" : "auto");
 
   // Auto mode state
   const [autoStep, setAutoStep] = useState(0);
-  const [inView, setInView] = useState(false);
   const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | null>(
     null,
   );
@@ -277,24 +361,15 @@ export function UxWayfindingDemo() {
   const [pressedTarget, setPressedTarget] = useState<string | null>(null);
   const [typedCount, setTypedCount] = useState(0);
 
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLElement>(null);
   const windowRef = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const pageHeadingRef = useRef<HTMLHeadingElement>(null);
+  const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inView = useInView(containerRef, 0.4);
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.4 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  // Free mode state
-  const [page, setPage] = useState<StructuredPage>("home");
+  // Manual mode state
+  const [page, setPage] = useState<ClearPage>("home");
   const [confusingPage, setConfusingPage] = useState<ConfusingPage>("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [clicks, setClicks] = useState(0);
@@ -305,7 +380,13 @@ export function UxWayfindingDemo() {
   const [switching, setSwitching] = useState(false);
   const [srAnnouncement, setSrAnnouncement] = useState("");
 
-  const resetInteraction = () => {
+  useEffect(() => {
+    return () => {
+      if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    };
+  }, []);
+
+  const resetInteraction = (announce = false) => {
     setAutoStep(0);
     setPage("home");
     setConfusingPage("home");
@@ -314,17 +395,25 @@ export function UxWayfindingDemo() {
     setFound(false);
     setHoveredTarget(null);
     setPressedTarget(null);
+    setPointerPos(null);
     setTypedCount(0);
     setFreeEmailCount(0);
     setFreePasswordCount(0);
     setManualSignupError(false);
+    setSrAnnouncement(announce ? "Demo reset to Home." : "");
   };
 
   const triggerWindowTransition = (callback: () => void) => {
+    if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    if (reducedMotion) {
+      callback();
+      return;
+    }
     setSwitching(true);
-    setTimeout(() => {
+    switchTimerRef.current = setTimeout(() => {
       callback();
       setSwitching(false);
+      switchTimerRef.current = null;
     }, 140);
   };
 
@@ -339,29 +428,28 @@ export function UxWayfindingDemo() {
   const handleModeChange = (next: ControlMode) => {
     if (next === mode) return;
     triggerWindowTransition(() => {
-      setMode(next);
+      setUserMode(next);
       resetInteraction();
     });
   };
 
-  const currentStructuredAuto =
-    STRUCTURED_AUTO_STEPS[autoStep % STRUCTURED_AUTO_STEPS.length];
+  const currentClearAuto =
+    CLEAR_AUTO_STEPS[autoStep % CLEAR_AUTO_STEPS.length];
   const currentConfusingAuto =
     CONFUSING_AUTO_STEPS[autoStep % CONFUSING_AUTO_STEPS.length];
 
   const activeTarget =
     mode !== "auto"
       ? null
-      : layout === "structured"
-        ? currentStructuredAuto.target
+      : layout === "clear"
+        ? currentClearAuto.target
         : currentConfusingAuto.target;
 
-  // Typing animation for email & password steps in Auto mode (both layouts)
   const activeTyping =
     mode !== "auto"
       ? undefined
-      : layout === "structured"
-        ? currentStructuredAuto.typing
+      : layout === "clear"
+        ? currentClearAuto.typing
         : currentConfusingAuto.typing;
 
   useEffect(() => {
@@ -385,13 +473,11 @@ export function UxWayfindingDemo() {
     };
   }, [activeTyping, autoStep, inView]);
 
-  // In Manual mode, move focus to the new page's heading after navigation so
-  // keyboard & screen-reader users don't get booted back to the top of the page
-  // when the button they just clicked unmounts.
+  // Manual mode: move focus to sidebar on login, or heading on action pages
   const activeManualPage =
-    mode !== "free"
+    mode !== "manual"
       ? null
-      : layout === "structured"
+      : layout === "clear"
         ? `s-${page}`
         : `c-${confusingPage}`;
 
@@ -401,6 +487,7 @@ export function UxWayfindingDemo() {
       prevManualPageRef.current = null;
       return;
     }
+    let rafId = 0;
     if (
       prevManualPageRef.current !== null &&
       prevManualPageRef.current !== activeManualPage
@@ -420,7 +507,7 @@ export function UxWayfindingDemo() {
         "c-account",
       ]);
 
-      requestAnimationFrame(() => {
+      rafId = requestAnimationFrame(() => {
         if (justLoggedIn && sidebarRef.current) {
           sidebarRef.current.focus();
         } else if (!sidebarOnlyPages.has(activeManualPage)) {
@@ -429,12 +516,16 @@ export function UxWayfindingDemo() {
       });
     }
     prevManualPageRef.current = activeManualPage;
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [activeManualPage]);
-  // Free mode: automatically type credentials when opening Login or Sign up
+
+  // Manual mode: automatically fill credentials when opening Login or Sign up
   const manualAuthKey =
-    mode !== "free"
+    mode !== "manual"
       ? null
-      : layout === "structured" && (page === "login" || page === "signup")
+      : layout === "clear" && (page === "login" || page === "signup")
         ? `s-${page}`
         : layout === "confusing" &&
             (confusingPage === "login" || confusingPage === "signup")
@@ -443,6 +534,14 @@ export function UxWayfindingDemo() {
 
   useEffect(() => {
     if (!manualAuthKey) return;
+
+    if (reducedMotion) {
+      const t = setTimeout(() => {
+        setFreeEmailCount(DEMO_EMAIL.length);
+        setFreePasswordCount(DEMO_PASSWORD.length);
+      }, 0);
+      return () => clearTimeout(t);
+    }
 
     let emailIdx = 0;
     let passIdx = 0;
@@ -475,24 +574,37 @@ export function UxWayfindingDemo() {
       if (emailInterval) clearInterval(emailInterval);
       if (passInterval) clearInterval(passInterval);
     };
-  }, [manualAuthKey]);
+  }, [manualAuthKey, reducedMotion]);
 
-  // Auto mode timer (brief read beat -> glide -> hover -> press click -> advance)
+  // Close List actions dropdown on Escape in Manual mode
+  useEffect(() => {
+    if (mode !== "manual" || !menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setSrAnnouncement("List actions menu closed.");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mode, menuOpen]);
+
+  // Auto mode timer
   useEffect(() => {
     if (mode !== "auto" || !inView) return;
 
     const total =
-      layout === "structured"
-        ? STRUCTURED_AUTO_STEPS.length
+      layout === "clear"
+        ? CLEAR_AUTO_STEPS.length
         : CONFUSING_AUTO_STEPS.length;
     const isLast = autoStep === total - 1;
     const delay =
-      layout === "structured"
-        ? currentStructuredAuto.duration
+      layout === "clear"
+        ? currentClearAuto.duration
         : currentConfusingAuto.duration;
     const shouldClick =
-      layout === "structured"
-        ? !isLast && !currentStructuredAuto.typing
+      layout === "clear"
+        ? !isLast && !currentClearAuto.typing
         : currentConfusingAuto.clicksTarget;
 
     const hoverTimer = setTimeout(() => {
@@ -526,13 +638,13 @@ export function UxWayfindingDemo() {
     autoStep,
     inView,
     activeTarget,
-    currentStructuredAuto.duration,
-    currentStructuredAuto.typing,
+    currentClearAuto.duration,
+    currentClearAuto.typing,
     currentConfusingAuto.duration,
     currentConfusingAuto.clicksTarget,
   ]);
 
-  // Measure target button inside mock window after a brief read beat so cursor glides at a steady pace
+  // Measure target button inside mock window so cursor glides steadily
   useEffect(() => {
     if (mode !== "auto" || !activeTarget) return;
 
@@ -560,35 +672,28 @@ export function UxWayfindingDemo() {
     };
   }, [mode, layout, autoStep, activeTarget]);
 
-  const structuredPage =
-    mode === "auto" ? currentStructuredAuto.page : page;
-  const structuredMenuOpen =
-    mode === "auto" ? currentStructuredAuto.menuOpen : menuOpen;
-  const structuredFound =
-    mode === "auto" ? currentStructuredAuto.found : found;
+  const clearPage = mode === "auto" ? currentClearAuto.page : page;
+  const clearMenuOpen = mode === "auto" ? currentClearAuto.menuOpen : menuOpen;
+  const clearFound = mode === "auto" ? currentClearAuto.found : found;
 
   const activeConfusingPage =
     mode === "auto" ? currentConfusingAuto.page : confusingPage;
-  const confusingFound =
-    mode === "auto" ? currentConfusingAuto.found : found;
+  const confusingFound = mode === "auto" ? currentConfusingAuto.found : found;
 
-  const isGoalFound =
-    layout === "structured" ? structuredFound : confusingFound;
+  const isGoalFound = layout === "clear" ? clearFound : confusingFound;
+  const isLoggedIn = LOGGED_IN_PAGES.includes(clearPage);
 
-  const isLoggedIn = LOGGED_IN_PAGES.includes(structuredPage);
-
-  // Email & password displayed in the Login form (shared by both layouts)
   const autoEmailTyped =
-    layout === "structured"
-      ? currentStructuredAuto.emailTyped
+    layout === "clear"
+      ? currentClearAuto.emailTyped
       : Boolean(currentConfusingAuto.emailTyped);
   const autoPasswordTyped =
-    layout === "structured"
-      ? currentStructuredAuto.passwordTyped
+    layout === "clear"
+      ? currentClearAuto.passwordTyped
       : Boolean(currentConfusingAuto.passwordTyped);
 
   const displayedEmail =
-    mode === "free"
+    mode === "manual"
       ? DEMO_EMAIL.slice(0, freeEmailCount)
       : activeTyping === "email"
         ? DEMO_EMAIL.slice(0, typedCount)
@@ -597,7 +702,7 @@ export function UxWayfindingDemo() {
           : "";
 
   const displayedPassword =
-    mode === "free"
+    mode === "manual"
       ? DEMO_PASSWORD.slice(0, freePasswordCount)
       : activeTyping === "password"
         ? DEMO_PASSWORD.slice(0, typedCount)
@@ -622,9 +727,15 @@ export function UxWayfindingDemo() {
   const isHovered = (id: string) => mode === "auto" && hoveredTarget === id;
   const isPressed = (id: string) => mode === "auto" && pressedTarget === id;
 
-  const navigateStructuredFree = (nextPage: StructuredPage) => {
-    if (mode !== "free") return;
-    setClicks((c) => c + 1);
+  const recordClick = () => {
+    const next = found ? clicks : clicks + 1;
+    if (!found) setClicks(next);
+    return next;
+  };
+
+  const navigateClearManual = (nextPage: ClearPage) => {
+    if (mode !== "manual") return;
+    recordClick();
     setPage(nextPage);
     setMenuOpen(false);
     setManualSignupError(false);
@@ -636,9 +747,9 @@ export function UxWayfindingDemo() {
     if (nextPage !== "invoices") setFound(false);
   };
 
-  const navigateConfusingFree = (nextPage: ConfusingPage) => {
-    if (mode !== "free") return;
-    setClicks((c) => c + 1);
+  const navigateConfusingManual = (nextPage: ConfusingPage) => {
+    if (mode !== "manual") return;
+    recordClick();
     setConfusingPage(nextPage);
     setManualSignupError(false);
     setSrAnnouncement(`Navigated to ${nextPage.replace("-", " ")} page.`);
@@ -655,66 +766,48 @@ export function UxWayfindingDemo() {
       aria-label="Wayfinding comparison demo"
       className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
     >
+      {/* Static screen-reader & SSR summary covering BOTH Confusing and Clear flows */}
+      <div className="sr-only">
+        <p>
+          Wayfinding comparison. Goal: Export invoices. In the Confusing layout,
+          Home has no Log in button—only Features, Contact, and Get started.
+          Clicking Get started opens Sign up, where submitting existing
+          credentials shows a vague error (&ldquo;Something went wrong&rdquo;),
+          forcing you to spot a tiny Log in link at the bottom. After signing
+          in, the sidebar lists Overview, Payments, Account, and Tax info;
+          Payments has no export option, and Export invoices is buried under Tax
+          info. In the Clear layout, Home has a clear Log in button in the
+          navbar alongside Pricing and Get started (and signing up with an
+          existing email shows a helpful error linking straight to Log in).
+          After signing in, the sidebar shows Dashboard, Invoices, Projects, and
+          Settings; opening Invoices and List actions leads directly to Export
+          invoices. Switch to Manual mode to try navigating either layout
+          yourself.
+        </p>
+      </div>
+
+      {/* Live region for Manual mode announcements */}
+      {mode === "manual" && (
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {srAnnouncement}
+        </div>
+      )}
+
       {/* Controls bar */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="relative grid grid-cols-2 rounded-lg bg-neutral-200/80 p-0.5 dark:bg-neutral-950/70"
-            role="group"
-            aria-label="Layout style"
-          >
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-white shadow-xs transition-transform duration-200 ease-out dark:bg-neutral-800 ${
-                layout === "structured" ? "translate-x-full" : "translate-x-0"
-              }`}
-            />
-            <button
-              type="button"
-              aria-pressed={layout === "confusing"}
-              onClick={() => handleLayoutChange("confusing")}
-              className={`${toggleBase} ${layout === "confusing" ? toggleActive : toggleInactive}`}
-            >
-              Confusing
-            </button>
-            <button
-              type="button"
-              aria-pressed={layout === "structured"}
-              onClick={() => handleLayoutChange("structured")}
-              className={`${toggleBase} ${layout === "structured" ? toggleActive : toggleInactive}`}
-            >
-              Clear
-            </button>
-          </div>
-
-          <div
-            className="relative grid grid-cols-2 rounded-lg bg-neutral-200/80 p-0.5 dark:bg-neutral-950/70"
-            role="group"
-            aria-label="Interaction mode"
-          >
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-white shadow-xs transition-transform duration-200 ease-out dark:bg-neutral-800 ${
-                mode === "free" ? "translate-x-full" : "translate-x-0"
-              }`}
-            />
-            <button
-              type="button"
-              aria-pressed={mode === "auto"}
-              onClick={() => handleModeChange("auto")}
-              className={`${toggleBase} ${mode === "auto" ? toggleActive : toggleInactive}`}
-            >
-              Auto
-            </button>
-            <button
-              type="button"
-              aria-pressed={mode === "free"}
-              onClick={() => handleModeChange("free")}
-              className={`${toggleBase} ${mode === "free" ? toggleActive : toggleInactive}`}
-            >
-              Manual
-            </button>
-          </div>
+          <SegmentedToggle
+            label="Layout style"
+            options={LAYOUT_OPTIONS}
+            value={layout}
+            onChange={handleLayoutChange}
+          />
+          <SegmentedToggle
+            label="Interaction mode"
+            options={MODE_OPTIONS}
+            value={mode}
+            onChange={handleModeChange}
+          />
         </div>
 
         <div className="flex items-center gap-2 text-xs">
@@ -726,20 +819,21 @@ export function UxWayfindingDemo() {
           </span>
           {isGoalFound ? (
             <span className="rounded-full bg-green-100 px-2 py-0.5 font-medium tabular-nums text-green-700 dark:bg-green-950/70 dark:text-green-300">
-              {mode === "free"
+              {mode === "manual"
                 ? `Found in ${clicks} ${clicks === 1 ? "click" : "clicks"}`
                 : "Found"}
             </span>
-          ) : mode === "free" ? (
+          ) : mode === "manual" ? (
             <span className="rounded-full bg-neutral-200/80 px-2 py-0.5 font-medium tabular-nums text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
               Clicks: {clicks}
             </span>
           ) : null}
-          {mode === "free" && (clicks > 0 || found) && (
+          {mode === "manual" && (
             <button
               type="button"
-              onClick={resetInteraction}
-              className="cursor-pointer text-xs text-neutral-500 underline hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200"
+              disabled={clicks === 0 && !found}
+              onClick={() => resetInteraction(true)}
+              className="cursor-pointer text-xs text-neutral-500 underline hover:text-neutral-800 disabled:cursor-default disabled:opacity-40 disabled:no-underline dark:text-neutral-400 dark:hover:text-neutral-200"
             >
               Reset
             </button>
@@ -747,47 +841,7 @@ export function UxWayfindingDemo() {
         </div>
       </div>
 
-      {/* Screen-reader support: live narrative in Auto mode, live announcements in Manual mode */}
-      {mode === "auto" ? (
-        <div
-          className="sr-only"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {layout === "confusing" ? (
-            <p>
-              Auto demo of the confusing layout. Goal: Export invoices. On Home,
-              the navigation only shows Features and Contact—there is no Login
-              button, only a Get started button. Clicking Get started opens Sign
-              up. Entering your credentials and clicking Create account shows a
-              vague error saying Something went wrong. You then have to spot the
-              small Log in link at the bottom and log in again. After logging
-              in, the sidebar lists Overview, Payments, Account, and Tax info.
-              Checking Payments shows transactions with no export option.
-              Checking Account shows workspace settings. Finally, under Tax
-              info, Export invoices is tucked beside year-end records. Switch to
-              Manual mode to try navigating this layout yourself.
-            </p>
-          ) : (
-            <p>
-              Auto demo of the clear layout. Goal: Export invoices. On Home,
-              there is a clear Log in button in the navigation alongside Pricing
-              and a Get started button. Clicking Log in opens the sign-in form.
-              Once logged in, the sidebar shows Dashboard, Invoices, Projects,
-              and a Settings icon. Going to Invoices and opening List actions
-              reveals Add invoice and Export invoices—reaching the goal
-              directly. Switch to Manual mode to try navigating this layout
-              yourself.
-            </p>
-          )}
-        </div>
-      ) : (
-        <div className="sr-only" aria-live="polite" aria-atomic="true">
-          {srAnnouncement}
-        </div>
-      )}
-
-      {/* Mock Browser / App Window (hidden from screen readers while auto-animating, fully interactive in Manual mode) */}
+      {/* Mock Browser / App Window */}
       <div
         ref={windowRef}
         aria-hidden={mode === "auto" ? true : undefined}
@@ -799,15 +853,14 @@ export function UxWayfindingDemo() {
           activeConfusingPage === "home" ||
           activeConfusingPage === "signup" ||
           activeConfusingPage === "login" ? (
-            /* Unclear website: Public shell with no Login button, funneling through Sign up */
             <div className="flex h-full flex-col">
               <header className="flex items-center justify-between border-b border-solid border-neutral-200 px-4 py-2.5 dark:border-neutral-800">
                 <button
                   type="button"
                   disabled={mode === "auto"}
-                  onClick={() => navigateConfusingFree("home")}
+                  onClick={() => navigateConfusingManual("home")}
                   className={`flex items-center gap-1.5 text-xs font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 ${
-                    mode === "free" ? "cursor-pointer" : "cursor-default"
+                    mode === "manual" ? "cursor-pointer" : "cursor-default"
                   }`}
                 >
                   <span className="inline-block h-2.5 w-2.5 rounded-sm bg-neutral-400 dark:bg-neutral-500" />
@@ -840,9 +893,9 @@ export function UxWayfindingDemo() {
                       type="button"
                       data-auto-target="c-get-started"
                       disabled={mode === "auto"}
-                      onClick={() => navigateConfusingFree("signup")}
+                      onClick={() => navigateConfusingManual("signup")}
                       className={`mt-1 rounded-md border border-solid px-3.5 py-1.5 text-xs font-medium transition-all ${
-                        mode === "free" ? "cursor-pointer" : "cursor-default"
+                        mode === "manual" ? "cursor-pointer" : "cursor-default"
                       } ${isPressed("c-get-started") ? "scale-[0.96]" : ""} ${
                         isHovered("c-get-started")
                           ? "border-neutral-400 bg-neutral-800 text-white dark:border-neutral-600 dark:bg-neutral-200 dark:text-neutral-900"
@@ -863,44 +916,17 @@ export function UxWayfindingDemo() {
                     >
                       Create your free account
                     </h4>
-                    <div
-                      data-auto-target="c-signup-email"
-                      className={`flex h-8 items-center rounded-md border border-solid px-3 transition-colors ${
-                        isTypingEmail
-                          ? "border-neutral-500 bg-white text-neutral-900 dark:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-100"
-                          : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
-                      }`}
-                    >
-                      <span>
-                        {displayedEmail || (
-                          <span className="text-neutral-400 dark:text-neutral-500">
-                            Work email
-                          </span>
-                        )}
-                      </span>
-                      {isTypingEmail && (
-                        <span className="ml-0.5 inline-block h-3.5 w-px animate-pulse bg-neutral-800 dark:bg-neutral-200" />
-                      )}
-                    </div>
-                    <div
-                      data-auto-target="c-signup-password"
-                      className={`flex h-8 items-center rounded-md border border-solid px-3 transition-colors ${
-                        isTypingPassword
-                          ? "border-neutral-500 bg-white text-neutral-900 dark:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-100"
-                          : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
-                      }`}
-                    >
-                      <span>
-                        {displayedPassword || (
-                          <span className="text-neutral-400 dark:text-neutral-500">
-                            Create password
-                          </span>
-                        )}
-                      </span>
-                      {isTypingPassword && (
-                        <span className="ml-0.5 inline-block h-3.5 w-px animate-pulse bg-neutral-800 dark:bg-neutral-200" />
-                      )}
-                    </div>
+                    <FakeCredentialFields
+                      email={displayedEmail}
+                      password={displayedPassword}
+                      emailPlaceholder="Work email"
+                      passwordPlaceholder="Create password"
+                      isTypingEmail={isTypingEmail}
+                      isTypingPassword={isTypingPassword}
+                      emailTarget="c-signup-email"
+                      passwordTarget="c-signup-password"
+                      reducedMotion={reducedMotion}
+                    />
                     {showConfusingSignupError && (
                       <div
                         role="alert"
@@ -914,15 +940,12 @@ export function UxWayfindingDemo() {
                       data-auto-target="c-create-account"
                       disabled={mode === "auto"}
                       onClick={() => {
-                        if (mode !== "free") return;
-                        setClicks((c) => c + 1);
+                        if (mode !== "manual") return;
+                        recordClick();
                         setManualSignupError(true);
-                        setSrAnnouncement(
-                          "Error: Something went wrong. Please try again.",
-                        );
                       }}
                       className={`rounded-md border border-solid px-3 py-1.5 text-xs font-medium transition-all ${
-                        mode === "free" ? "cursor-pointer" : "cursor-default"
+                        mode === "manual" ? "cursor-pointer" : "cursor-default"
                       } ${isPressed("c-create-account") ? "scale-[0.97]" : ""} ${
                         isHovered("c-create-account")
                           ? "border-neutral-400 bg-neutral-800 text-white dark:border-neutral-600 dark:bg-neutral-200 dark:text-neutral-900"
@@ -937,9 +960,11 @@ export function UxWayfindingDemo() {
                         type="button"
                         data-auto-target="c-switch-login"
                         disabled={mode === "auto"}
-                        onClick={() => navigateConfusingFree("login")}
+                        onClick={() => navigateConfusingManual("login")}
                         className={`underline transition-all ${
-                          mode === "free" ? "cursor-pointer" : "cursor-default"
+                          mode === "manual"
+                            ? "cursor-pointer"
+                            : "cursor-default"
                         } ${isPressed("c-switch-login") ? "opacity-60" : ""} ${
                           isHovered("c-switch-login")
                             ? "text-neutral-800 dark:text-neutral-200"
@@ -961,51 +986,24 @@ export function UxWayfindingDemo() {
                     >
                       Log in
                     </h4>
-                    <div
-                      data-auto-target="c-email-input"
-                      className={`flex h-8 items-center rounded-md border border-solid px-3 transition-colors ${
-                        isTypingEmail
-                          ? "border-neutral-500 bg-white text-neutral-900 dark:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-100"
-                          : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
-                      }`}
-                    >
-                      <span>
-                        {displayedEmail || (
-                          <span className="text-neutral-400 dark:text-neutral-500">
-                            Email
-                          </span>
-                        )}
-                      </span>
-                      {isTypingEmail && (
-                        <span className="ml-0.5 inline-block h-3.5 w-px animate-pulse bg-neutral-800 dark:bg-neutral-200" />
-                      )}
-                    </div>
-                    <div
-                      data-auto-target="c-password-input"
-                      className={`flex h-8 items-center rounded-md border border-solid px-3 transition-colors ${
-                        isTypingPassword
-                          ? "border-neutral-500 bg-white text-neutral-900 dark:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-100"
-                          : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
-                      }`}
-                    >
-                      <span>
-                        {displayedPassword || (
-                          <span className="text-neutral-400 dark:text-neutral-500">
-                            Password
-                          </span>
-                        )}
-                      </span>
-                      {isTypingPassword && (
-                        <span className="ml-0.5 inline-block h-3.5 w-px animate-pulse bg-neutral-800 dark:bg-neutral-200" />
-                      )}
-                    </div>
+                    <FakeCredentialFields
+                      email={displayedEmail}
+                      password={displayedPassword}
+                      emailPlaceholder="Email"
+                      passwordPlaceholder="Password"
+                      isTypingEmail={isTypingEmail}
+                      isTypingPassword={isTypingPassword}
+                      emailTarget="c-email-input"
+                      passwordTarget="c-password-input"
+                      reducedMotion={reducedMotion}
+                    />
                     <button
                       type="button"
                       data-auto-target="c-sign-in"
                       disabled={mode === "auto"}
-                      onClick={() => navigateConfusingFree("overview")}
+                      onClick={() => navigateConfusingManual("overview")}
                       className={`rounded-md border border-solid px-3 py-2 text-xs font-medium transition-all ${
-                        mode === "free" ? "cursor-pointer" : "cursor-default"
+                        mode === "manual" ? "cursor-pointer" : "cursor-default"
                       } ${isPressed("c-sign-in") ? "scale-[0.97]" : ""} ${
                         isHovered("c-sign-in")
                           ? "border-neutral-400 bg-neutral-800 text-white dark:border-neutral-600 dark:bg-neutral-200 dark:text-neutral-900"
@@ -1019,7 +1017,6 @@ export function UxWayfindingDemo() {
               </div>
             </div>
           ) : (
-            /* Unclear website: realistic shell, misleading structure */
             <div className="flex h-full">
               <aside
                 ref={sidebarRef}
@@ -1062,10 +1059,13 @@ export function UxWayfindingDemo() {
                         key={item.id}
                         type="button"
                         data-auto-target={item.target}
+                        aria-current={isCurrent ? "page" : undefined}
                         disabled={mode === "auto"}
-                        onClick={() => navigateConfusingFree(item.id)}
+                        onClick={() => navigateConfusingManual(item.id)}
                         className={`rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-all ${
-                          mode === "free" ? "cursor-pointer" : "cursor-default"
+                          mode === "manual"
+                            ? "cursor-pointer"
+                            : "cursor-default"
                         } ${pressed ? "scale-[0.97]" : ""} ${
                           isCurrent
                             ? "bg-neutral-200/80 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100"
@@ -1081,10 +1081,10 @@ export function UxWayfindingDemo() {
                 </div>
                 <div className="flex items-center justify-between px-2 text-[10px] text-neutral-400 dark:text-neutral-500">
                   <span>v2.4</span>
-                  {mode === "free" && (
+                  {mode === "manual" && (
                     <button
                       type="button"
-                      onClick={() => navigateConfusingFree("home")}
+                      onClick={() => navigateConfusingManual("home")}
                       className="cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300"
                     >
                       Exit
@@ -1093,158 +1093,156 @@ export function UxWayfindingDemo() {
                 </div>
               </aside>
 
-            <div className="flex-1 p-4">
-              {activeConfusingPage === "overview" && (
-                <div className="flex flex-col gap-3">
-                  <h4
-                    ref={pageHeadingRef}
-                    tabIndex={-1}
-                    className="text-xs font-semibold text-neutral-800 outline-none dark:text-neutral-200"
-                  >
-                    Overview
-                  </h4>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="rounded-md border border-solid border-neutral-200 p-2.5 dark:border-neutral-800">
-                      <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                        Balance
-                      </div>
-                      <div className="mt-0.5 font-semibold text-neutral-900 dark:text-neutral-100">
-                        €1,550.00
-                      </div>
-                    </div>
-                    <div className="rounded-md border border-solid border-neutral-200 p-2.5 dark:border-neutral-800">
-                      <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                        Payouts
-                      </div>
-                      <div className="mt-0.5 font-semibold text-neutral-900 dark:text-neutral-100">
-                        Active
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {activeConfusingPage === "payments" && (
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between">
+              <div className="flex-1 p-4">
+                {activeConfusingPage === "overview" && (
+                  <div className="flex flex-col gap-3">
                     <h4
                       ref={pageHeadingRef}
                       tabIndex={-1}
                       className="text-xs font-semibold text-neutral-800 outline-none dark:text-neutral-200"
                     >
-                      Payments
+                      Overview
                     </h4>
-                    <span className="text-[11px] text-neutral-400 dark:text-neutral-500">
-                      Last 30 days
-                    </span>
-                  </div>
-                  <div
-                    data-auto-target="c-payments-row"
-                    className="divide-y divide-neutral-200 rounded-md border border-solid border-neutral-200 text-xs dark:divide-neutral-800 dark:border-neutral-800"
-                  >
-                    {[
-                      { id: "PAY-881", amount: "€420.00", method: "Card" },
-                      { id: "PAY-880", amount: "€180.00", method: "SEPA" },
-                      { id: "PAY-879", amount: "€950.00", method: "Card" },
-                    ].map((row) => (
-                      <div
-                        key={row.id}
-                        className="grid grid-cols-3 items-center px-3 py-2 text-neutral-600 dark:text-neutral-400"
-                      >
-                        <span className="font-mono text-neutral-800 dark:text-neutral-200">
-                          {row.id}
-                        </span>
-                        <span className="text-right tabular-nums">
-                          {row.amount}
-                        </span>
-                        <span className="text-right">{row.method}</span>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-md border border-solid border-neutral-200 p-2.5 dark:border-neutral-800">
+                        <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                          Balance
+                        </div>
+                        <div className="mt-0.5 font-semibold text-neutral-900 dark:text-neutral-100">
+                          €1,550.00
+                        </div>
                       </div>
-                    ))}
+                      <div className="rounded-md border border-solid border-neutral-200 p-2.5 dark:border-neutral-800">
+                        <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                          Payouts
+                        </div>
+                        <div className="mt-0.5 font-semibold text-neutral-900 dark:text-neutral-100">
+                          Active
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
-                    No export options on this page.
-                  </p>
-                </div>
-              )}
+                )}
 
-              {activeConfusingPage === "account" && (
-                <div className="flex flex-col gap-2 text-xs">
-                  <h4
-                    ref={pageHeadingRef}
-                    tabIndex={-1}
-                    className="font-semibold text-neutral-800 outline-none dark:text-neutral-200"
-                  >
-                    Account
-                  </h4>
-                  <div className="rounded-md border border-solid border-neutral-200 px-3 py-2 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
-                    Workspace name · Acme Studio
-                  </div>
-                  <div className="rounded-md border border-solid border-neutral-200 px-3 py-2 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
-                    Team members · 4 seats
-                  </div>
-                  <div className="rounded-md border border-solid border-neutral-200 px-3 py-2 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
-                    Notifications · Weekly digest
-                  </div>
-                </div>
-              )}
-
-              {activeConfusingPage === "tax-info" && (
-                <div className="flex flex-col gap-3 text-xs">
-                  <h4
-                    ref={pageHeadingRef}
-                    tabIndex={-1}
-                    className="font-semibold text-neutral-800 outline-none dark:text-neutral-200"
-                  >
-                    Tax info
-                  </h4>
-                  <div className="rounded-md border border-solid border-neutral-200 px-3 py-2 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
-                    VAT ID · NL854129012B01
-                  </div>
-                  <div className="flex items-center justify-between rounded-md border border-solid border-neutral-200 px-3 py-2 dark:border-neutral-800">
-                    <span className="text-neutral-600 dark:text-neutral-400">
-                      Year-end records
-                    </span>
-                    <button
-                      type="button"
-                      data-auto-target="c-export"
-                      disabled={mode === "auto"}
-                      onClick={() => {
-                        if (mode !== "free") return;
-                        const nextClicks = clicks + 1;
-                        setClicks(nextClicks);
-                        setFound(true);
-                        setSrAnnouncement(
-                          `Goal reached: Export invoices found in ${nextClicks} ${nextClicks === 1 ? "click" : "clicks"}.`,
-                        );
-                      }}
-                      className={`rounded-md border border-solid px-2.5 py-1 text-xs font-medium transition-all ${
-                        mode === "free" ? "cursor-pointer" : "cursor-default"
-                      } ${isPressed("c-export") ? "scale-[0.96]" : ""} ${
-                        confusingFound
-                          ? "border-green-500 bg-green-100 text-green-700 dark:bg-green-950/70 dark:text-green-300"
-                          : isHovered("c-export")
-                            ? "border-neutral-400 bg-neutral-100 text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100"
-                            : "border-neutral-300 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
-                      }`}
+                {activeConfusingPage === "payments" && (
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <h4
+                        ref={pageHeadingRef}
+                        tabIndex={-1}
+                        className="text-xs font-semibold text-neutral-800 outline-none dark:text-neutral-200"
+                      >
+                        Payments
+                      </h4>
+                      <span className="text-[11px] text-neutral-400 dark:text-neutral-500">
+                        Last 30 days
+                      </span>
+                    </div>
+                    <div
+                      data-auto-target="c-payments-row"
+                      className="divide-y divide-neutral-200 rounded-md border border-solid border-neutral-200 text-xs dark:divide-neutral-800 dark:border-neutral-800"
                     >
-                      Export invoices
-                    </button>
+                      {[
+                        { id: "PAY-881", amount: "€420.00", method: "Card" },
+                        { id: "PAY-880", amount: "€180.00", method: "SEPA" },
+                        { id: "PAY-879", amount: "€950.00", method: "Card" },
+                      ].map((row) => (
+                        <div
+                          key={row.id}
+                          className="grid grid-cols-3 items-center px-3 py-2 text-neutral-600 dark:text-neutral-400"
+                        >
+                          <span className="font-mono text-neutral-800 dark:text-neutral-200">
+                            {row.id}
+                          </span>
+                          <span className="text-right tabular-nums">
+                            {row.amount}
+                          </span>
+                          <span className="text-right">{row.method}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+
+                {activeConfusingPage === "account" && (
+                  <div className="flex flex-col gap-2 text-xs">
+                    <h4
+                      ref={pageHeadingRef}
+                      tabIndex={-1}
+                      className="font-semibold text-neutral-800 outline-none dark:text-neutral-200"
+                    >
+                      Account
+                    </h4>
+                    <div className="rounded-md border border-solid border-neutral-200 px-3 py-2 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                      Workspace name · Acme Studio
+                    </div>
+                    <div className="rounded-md border border-solid border-neutral-200 px-3 py-2 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                      Team members · 4 seats
+                    </div>
+                    <div className="rounded-md border border-solid border-neutral-200 px-3 py-2 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                      Notifications · Weekly digest
+                    </div>
+                  </div>
+                )}
+
+                {activeConfusingPage === "tax-info" && (
+                  <div className="flex flex-col gap-3 text-xs">
+                    <h4
+                      ref={pageHeadingRef}
+                      tabIndex={-1}
+                      className="font-semibold text-neutral-800 outline-none dark:text-neutral-200"
+                    >
+                      Tax info
+                    </h4>
+                    <div className="rounded-md border border-solid border-neutral-200 px-3 py-2 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                      VAT ID · NL854129012B01
+                    </div>
+                    <div className="flex items-center justify-between rounded-md border border-solid border-neutral-200 px-3 py-2 dark:border-neutral-800">
+                      <span className="text-neutral-600 dark:text-neutral-400">
+                        Year-end records
+                      </span>
+                      <button
+                        type="button"
+                        data-auto-target="c-export"
+                        disabled={mode === "auto"}
+                        onClick={() => {
+                          if (mode !== "manual") return;
+                          const nextClicks = recordClick();
+                          setFound(true);
+                          setSrAnnouncement(
+                            `Goal reached: Export invoices found in ${nextClicks} ${nextClicks === 1 ? "click" : "clicks"}.`,
+                          );
+                        }}
+                        className={`rounded-md border border-solid px-2.5 py-1 text-xs font-medium transition-all ${
+                          mode === "manual"
+                            ? "cursor-pointer"
+                            : "cursor-default"
+                        } ${isPressed("c-export") ? "scale-[0.96]" : ""} ${
+                          confusingFound
+                            ? "border-green-500 bg-green-100 text-green-700 dark:bg-green-950/70 dark:text-green-300"
+                            : isHovered("c-export")
+                              ? "border-neutral-400 bg-neutral-100 text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100"
+                              : "border-neutral-300 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                        }`}
+                      >
+                        Export invoices
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
           )
         ) : !isLoggedIn ? (
           /* Clear website: Public marketing layout */
-          <div className="flex min-h-[260px] flex-col">
+          <div className="flex h-full flex-col">
             <header className="flex items-center justify-between border-b border-solid border-neutral-200 px-4 py-2.5 dark:border-neutral-800">
               <button
                 type="button"
                 disabled={mode === "auto"}
-                onClick={() => navigateStructuredFree("home")}
+                onClick={() => navigateClearManual("home")}
                 className={`flex items-center gap-1.5 text-xs font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 ${
-                  mode === "free" ? "cursor-pointer" : "cursor-default"
+                  mode === "manual" ? "cursor-pointer" : "cursor-default"
                 }`}
               >
                 <span className="inline-block h-2.5 w-2.5 rounded-sm bg-blue-500" />
@@ -1257,12 +1255,13 @@ export function UxWayfindingDemo() {
               >
                 <button
                   type="button"
+                  aria-current={clearPage === "pricing" ? "page" : undefined}
                   disabled={mode === "auto"}
-                  onClick={() => navigateStructuredFree("pricing")}
+                  onClick={() => navigateClearManual("pricing")}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                    mode === "free" ? "cursor-pointer" : "cursor-default"
+                    mode === "manual" ? "cursor-pointer" : "cursor-default"
                   } ${
-                    structuredPage === "pricing"
+                    clearPage === "pricing"
                       ? "bg-neutral-200/80 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100"
                       : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200"
                   }`}
@@ -1272,12 +1271,13 @@ export function UxWayfindingDemo() {
                 <button
                   type="button"
                   data-auto-target="login"
+                  aria-current={clearPage === "login" ? "page" : undefined}
                   disabled={mode === "auto"}
-                  onClick={() => navigateStructuredFree("login")}
+                  onClick={() => navigateClearManual("login")}
                   className={`rounded-md border border-solid px-2.5 py-1 text-xs font-medium transition-all ${
-                    mode === "free" ? "cursor-pointer" : "cursor-default"
+                    mode === "manual" ? "cursor-pointer" : "cursor-default"
                   } ${isPressed("login") ? "scale-[0.96]" : ""} ${
-                    structuredPage === "login"
+                    clearPage === "login"
                       ? "border-neutral-300 bg-neutral-200/80 text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
                       : isHovered("login")
                         ? "border-neutral-400 bg-neutral-800 text-white dark:border-neutral-600 dark:bg-neutral-200 dark:text-neutral-900"
@@ -1290,7 +1290,7 @@ export function UxWayfindingDemo() {
             </header>
 
             <div className="flex flex-1 flex-col justify-center p-4">
-              {structuredPage === "home" && (
+              {clearPage === "home" && (
                 <div className="mx-auto flex max-w-md flex-col items-center gap-3 text-center">
                   <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-neutral-600 dark:bg-neutral-900 dark:text-neutral-400">
                     Billing for modern teams
@@ -1310,9 +1310,9 @@ export function UxWayfindingDemo() {
                     <button
                       type="button"
                       disabled={mode === "auto"}
-                      onClick={() => navigateStructuredFree("signup")}
+                      onClick={() => navigateClearManual("signup")}
                       className={`rounded-md border border-solid border-neutral-300 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white transition-colors dark:border-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 ${
-                        mode === "free"
+                        mode === "manual"
                           ? "cursor-pointer hover:bg-neutral-800 dark:hover:bg-neutral-200"
                           : "cursor-default"
                       }`}
@@ -1322,9 +1322,9 @@ export function UxWayfindingDemo() {
                     <button
                       type="button"
                       disabled={mode === "auto"}
-                      onClick={() => navigateStructuredFree("pricing")}
+                      onClick={() => navigateClearManual("pricing")}
                       className={`rounded-md border border-solid border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 transition-colors dark:border-neutral-700 dark:text-neutral-300 ${
-                        mode === "free"
+                        mode === "manual"
                           ? "cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-900"
                           : "cursor-default"
                       }`}
@@ -1335,26 +1335,25 @@ export function UxWayfindingDemo() {
                 </div>
               )}
 
-              {(structuredPage === "signup" || structuredPage === "login") && (
+              {(clearPage === "signup" || clearPage === "login") && (
                 <div className="mx-auto flex w-full max-w-xs flex-col gap-2.5 text-xs">
                   <h4 ref={pageHeadingRef} tabIndex={-1} className="sr-only">
-                    {structuredPage === "signup" ? "Sign up" : "Log in"}
+                    {clearPage === "signup" ? "Sign up" : "Log in"}
                   </h4>
                   <div
                     className="grid grid-cols-2 rounded-md bg-neutral-100 p-0.5 dark:bg-neutral-900"
-                    role="tablist"
+                    role="group"
                     aria-label="Account mode"
                   >
                     <button
                       type="button"
-                      role="tab"
-                      aria-selected={structuredPage === "signup"}
+                      aria-pressed={clearPage === "signup"}
                       disabled={mode === "auto"}
-                      onClick={() => navigateStructuredFree("signup")}
+                      onClick={() => navigateClearManual("signup")}
                       className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                        mode === "free" ? "cursor-pointer" : "cursor-default"
+                        mode === "manual" ? "cursor-pointer" : "cursor-default"
                       } ${
-                        structuredPage === "signup"
+                        clearPage === "signup"
                           ? "bg-white text-neutral-900 shadow-xs dark:bg-neutral-800 dark:text-neutral-100"
                           : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200"
                       }`}
@@ -1363,14 +1362,13 @@ export function UxWayfindingDemo() {
                     </button>
                     <button
                       type="button"
-                      role="tab"
-                      aria-selected={structuredPage === "login"}
+                      aria-pressed={clearPage === "login"}
                       disabled={mode === "auto"}
-                      onClick={() => navigateStructuredFree("login")}
+                      onClick={() => navigateClearManual("login")}
                       className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                        mode === "free" ? "cursor-pointer" : "cursor-default"
+                        mode === "manual" ? "cursor-pointer" : "cursor-default"
                       } ${
-                        structuredPage === "login"
+                        clearPage === "login"
                           ? "bg-white text-neutral-900 shadow-xs dark:bg-neutral-800 dark:text-neutral-100"
                           : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200"
                       }`}
@@ -1379,44 +1377,17 @@ export function UxWayfindingDemo() {
                     </button>
                   </div>
 
-                  {structuredPage === "signup" ? (
+                  {clearPage === "signup" ? (
                     <>
-                      <div
-                        className={`flex h-8 items-center rounded-md border border-solid px-3 transition-colors ${
-                          isTypingEmail
-                            ? "border-neutral-500 bg-white text-neutral-900 dark:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-100"
-                            : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
-                        }`}
-                      >
-                        <span>
-                          {displayedEmail || (
-                            <span className="text-neutral-400 dark:text-neutral-500">
-                              Work email
-                            </span>
-                          )}
-                        </span>
-                        {isTypingEmail && (
-                          <span className="ml-0.5 inline-block h-3.5 w-px animate-pulse bg-neutral-800 dark:bg-neutral-200" />
-                        )}
-                      </div>
-                      <div
-                        className={`flex h-8 items-center rounded-md border border-solid px-3 transition-colors ${
-                          isTypingPassword
-                            ? "border-neutral-500 bg-white text-neutral-900 dark:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-100"
-                            : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
-                        }`}
-                      >
-                        <span>
-                          {displayedPassword || (
-                            <span className="text-neutral-400 dark:text-neutral-500">
-                              Create password
-                            </span>
-                          )}
-                        </span>
-                        {isTypingPassword && (
-                          <span className="ml-0.5 inline-block h-3.5 w-px animate-pulse bg-neutral-800 dark:bg-neutral-200" />
-                        )}
-                      </div>
+                      <FakeCredentialFields
+                        email={displayedEmail}
+                        password={displayedPassword}
+                        emailPlaceholder="Work email"
+                        passwordPlaceholder="Create password"
+                        isTypingEmail={isTypingEmail}
+                        isTypingPassword={isTypingPassword}
+                        reducedMotion={reducedMotion}
+                      />
                       {manualSignupError && (
                         <div
                           role="alert"
@@ -1427,7 +1398,7 @@ export function UxWayfindingDemo() {
                           already exists.{" "}
                           <button
                             type="button"
-                            onClick={() => navigateStructuredFree("login")}
+                            onClick={() => navigateClearManual("login")}
                             className="cursor-pointer font-medium underline hover:opacity-80"
                           >
                             Log in instead →
@@ -1438,15 +1409,12 @@ export function UxWayfindingDemo() {
                         type="button"
                         disabled={mode === "auto"}
                         onClick={() => {
-                          if (mode !== "free") return;
-                          setClicks((c) => c + 1);
+                          if (mode !== "manual") return;
+                          recordClick();
                           setManualSignupError(true);
-                          setSrAnnouncement(
-                            `An account for ${DEMO_EMAIL} already exists. Use the Log in instead button to sign in.`,
-                          );
                         }}
                         className={`rounded-md border border-solid border-neutral-300 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white transition-colors dark:border-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 ${
-                          mode === "free"
+                          mode === "manual"
                             ? "cursor-pointer hover:bg-neutral-800 dark:hover:bg-neutral-200"
                             : "cursor-default"
                         }`}
@@ -1456,51 +1424,26 @@ export function UxWayfindingDemo() {
                     </>
                   ) : (
                     <>
-                      <div
-                        data-auto-target="email-input"
-                        className={`flex h-8 items-center rounded-md border border-solid px-3 transition-colors ${
-                          isTypingEmail
-                            ? "border-neutral-500 bg-white text-neutral-900 dark:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-100"
-                            : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
-                        }`}
-                      >
-                        <span>
-                          {displayedEmail || (
-                            <span className="text-neutral-400 dark:text-neutral-500">
-                              Email
-                            </span>
-                          )}
-                        </span>
-                        {isTypingEmail && (
-                          <span className="ml-0.5 inline-block h-3.5 w-px animate-pulse bg-neutral-800 dark:bg-neutral-200" />
-                        )}
-                      </div>
-                      <div
-                        data-auto-target="password-input"
-                        className={`flex h-8 items-center rounded-md border border-solid px-3 transition-colors ${
-                          isTypingPassword
-                            ? "border-neutral-500 bg-white text-neutral-900 dark:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-100"
-                            : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
-                        }`}
-                      >
-                        <span>
-                          {displayedPassword || (
-                            <span className="text-neutral-400 dark:text-neutral-500">
-                              Password
-                            </span>
-                          )}
-                        </span>
-                        {isTypingPassword && (
-                          <span className="ml-0.5 inline-block h-3.5 w-px animate-pulse bg-neutral-800 dark:bg-neutral-200" />
-                        )}
-                      </div>
+                      <FakeCredentialFields
+                        email={displayedEmail}
+                        password={displayedPassword}
+                        emailPlaceholder="Email"
+                        passwordPlaceholder="Password"
+                        isTypingEmail={isTypingEmail}
+                        isTypingPassword={isTypingPassword}
+                        emailTarget="email-input"
+                        passwordTarget="password-input"
+                        reducedMotion={reducedMotion}
+                      />
                       <button
                         type="button"
                         data-auto-target="sign-in"
                         disabled={mode === "auto"}
-                        onClick={() => navigateStructuredFree("dashboard")}
+                        onClick={() => navigateClearManual("dashboard")}
                         className={`rounded-md border border-solid px-3 py-2 text-xs font-medium transition-all ${
-                          mode === "free" ? "cursor-pointer" : "cursor-default"
+                          mode === "manual"
+                            ? "cursor-pointer"
+                            : "cursor-default"
                         } ${isPressed("sign-in") ? "scale-[0.97]" : ""} ${
                           isHovered("sign-in")
                             ? "border-neutral-400 bg-neutral-800 text-white dark:border-neutral-600 dark:bg-neutral-200 dark:text-neutral-900"
@@ -1514,36 +1457,40 @@ export function UxWayfindingDemo() {
                 </div>
               )}
 
-              {structuredPage === "pricing" && (
+              {clearPage === "pricing" && (
                 <div className="flex flex-col gap-2">
                   <h4 ref={pageHeadingRef} tabIndex={-1} className="sr-only">
                     Pricing
                   </h4>
                   <div className="grid grid-cols-3 gap-2.5 text-xs">
-                  {[
-                    { name: "Starter", price: "€0", desc: "Up to 5 invoices" },
-                    { name: "Pro", price: "€29", desc: "Unlimited & exports" },
-                    {
-                      name: "Team",
-                      price: "€79",
-                      desc: "Roles & audit logs",
-                    },
-                  ].map((plan) => (
-                    <div
-                      key={plan.name}
-                      className="flex flex-col gap-1 rounded-md border border-solid border-neutral-200 p-3 dark:border-neutral-800"
-                    >
-                      <span className="font-medium text-neutral-800 dark:text-neutral-200">
-                        {plan.name}
-                      </span>
-                      <span className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                        {plan.price}
-                      </span>
-                      <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                        {plan.desc}
-                      </span>
-                    </div>
-                  ))}
+                    {[
+                      { name: "Starter", price: "€0", desc: "Up to 5 invoices" },
+                      {
+                        name: "Pro",
+                        price: "€29",
+                        desc: "Unlimited & exports",
+                      },
+                      {
+                        name: "Team",
+                        price: "€79",
+                        desc: "Roles & audit logs",
+                      },
+                    ].map((plan) => (
+                      <div
+                        key={plan.name}
+                        className="flex flex-col gap-1 rounded-md border border-solid border-neutral-200 p-3 dark:border-neutral-800"
+                      >
+                        <span className="font-medium text-neutral-800 dark:text-neutral-200">
+                          {plan.name}
+                        </span>
+                        <span className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                          {plan.price}
+                        </span>
+                        <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                          {plan.desc}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
@@ -1551,7 +1498,7 @@ export function UxWayfindingDemo() {
           </div>
         ) : (
           /* Clear website: Logged-in Dashboard app layout */
-          <div className="flex min-h-[260px]">
+          <div className="flex h-full">
             <aside
               ref={sidebarRef}
               tabIndex={-1}
@@ -1565,7 +1512,7 @@ export function UxWayfindingDemo() {
                 </div>
 
                 {(["dashboard", "invoices", "projects"] as const).map((tab) => {
-                  const isCurrent = structuredPage === tab;
+                  const isCurrent = clearPage === tab;
                   const hovered = isHovered(tab);
                   const pressed = isPressed(tab);
 
@@ -1574,10 +1521,11 @@ export function UxWayfindingDemo() {
                       key={tab}
                       type="button"
                       data-auto-target={tab}
+                      aria-current={isCurrent ? "page" : undefined}
                       disabled={mode === "auto"}
-                      onClick={() => navigateStructuredFree(tab)}
+                      onClick={() => navigateClearManual(tab)}
                       className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium capitalize transition-all ${
-                        mode === "free" ? "cursor-pointer" : "cursor-default"
+                        mode === "manual" ? "cursor-pointer" : "cursor-default"
                       } ${pressed ? "scale-[0.97]" : ""} ${
                         isCurrent
                           ? "bg-neutral-200/80 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100"
@@ -1633,14 +1581,15 @@ export function UxWayfindingDemo() {
               <div className="flex items-center justify-between border-t border-solid border-neutral-200 pt-2 dark:border-neutral-800">
                 <button
                   type="button"
+                  aria-current={clearPage === "settings" ? "page" : undefined}
                   disabled={mode === "auto"}
-                  onClick={() => navigateStructuredFree("settings")}
+                  onClick={() => navigateClearManual("settings")}
                   aria-label="Settings"
                   title="Settings"
                   className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
-                    mode === "free" ? "cursor-pointer" : "cursor-default"
+                    mode === "manual" ? "cursor-pointer" : "cursor-default"
                   } ${
-                    structuredPage === "settings"
+                    clearPage === "settings"
                       ? "bg-neutral-200/80 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100"
                       : "text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
                   }`}
@@ -1659,10 +1608,10 @@ export function UxWayfindingDemo() {
                   </svg>
                 </button>
 
-                {mode === "free" && (
+                {mode === "manual" && (
                   <button
                     type="button"
-                    onClick={() => navigateStructuredFree("home")}
+                    onClick={() => navigateClearManual("home")}
                     className="cursor-pointer rounded px-1.5 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
                   >
                     Log out
@@ -1673,7 +1622,7 @@ export function UxWayfindingDemo() {
 
             {/* Main App Panel */}
             <div className="flex-1 p-4">
-              {structuredPage === "dashboard" && (
+              {clearPage === "dashboard" && (
                 <div className="flex flex-col gap-3">
                   <h4
                     ref={pageHeadingRef}
@@ -1707,7 +1656,7 @@ export function UxWayfindingDemo() {
                 </div>
               )}
 
-              {structuredPage === "projects" && (
+              {clearPage === "projects" && (
                 <div className="flex flex-col gap-2.5">
                   <h4
                     ref={pageHeadingRef}
@@ -1731,7 +1680,7 @@ export function UxWayfindingDemo() {
                 </div>
               )}
 
-              {structuredPage === "settings" && (
+              {clearPage === "settings" && (
                 <div className="flex flex-col gap-2 text-xs">
                   <h4
                     ref={pageHeadingRef}
@@ -1749,7 +1698,7 @@ export function UxWayfindingDemo() {
                 </div>
               )}
 
-              {structuredPage === "invoices" && (
+              {clearPage === "invoices" && (
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <h4
@@ -1763,43 +1712,46 @@ export function UxWayfindingDemo() {
                       <button
                         type="button"
                         data-auto-target="actions"
-                        aria-expanded={structuredMenuOpen}
+                        aria-expanded={clearMenuOpen}
                         disabled={mode === "auto"}
                         onClick={() => {
-                          if (mode !== "free") return;
-                          setClicks((c) => c + 1);
-                          setMenuOpen((o) => {
-                            const next = !o;
-                            setSrAnnouncement(
-                              next
-                                ? "List actions menu opened: Add invoice, Export invoices."
-                                : "List actions menu closed.",
-                            );
-                            return next;
-                          });
+                          if (mode !== "manual") return;
+                          recordClick();
+                          const next = !menuOpen;
+                          setMenuOpen(next);
+                          setSrAnnouncement(
+                            next
+                              ? "List actions menu opened: Add invoice, Export invoices."
+                              : "List actions menu closed.",
+                          );
                         }}
                         className={`rounded-md border border-solid px-2.5 py-1 text-xs font-medium transition-all ${
-                          mode === "free" ? "cursor-pointer" : "cursor-default"
+                          mode === "manual"
+                            ? "cursor-pointer"
+                            : "cursor-default"
                         } ${isPressed("actions") ? "scale-[0.96]" : ""} ${
                           isHovered("actions")
                             ? "border-neutral-400 bg-neutral-100 text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100"
                             : "border-neutral-300 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
                         }`}
                       >
-                        List actions ▾
+                        List actions <span aria-hidden="true">▾</span>
                       </button>
 
-                      {structuredMenuOpen && (
+                      {clearMenuOpen && (
                         <div className="absolute right-0 z-10 mt-1.5 flex w-40 flex-col rounded-md border border-solid border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-700 dark:bg-neutral-900">
                           <button
                             type="button"
                             disabled={mode === "auto"}
                             onClick={() => {
-                              if (mode !== "free") return;
-                              setClicks((c) => c + 1);
+                              if (mode !== "manual") return;
+                              recordClick();
+                              setSrAnnouncement(
+                                "Add invoice selected. Goal is Export invoices.",
+                              );
                             }}
                             className={`rounded px-2.5 py-1.5 text-left text-xs text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800 ${
-                              mode === "free"
+                              mode === "manual"
                                 ? "cursor-pointer"
                                 : "cursor-default"
                             }`}
@@ -1811,20 +1763,19 @@ export function UxWayfindingDemo() {
                             data-auto-target="export"
                             disabled={mode === "auto"}
                             onClick={() => {
-                              if (mode !== "free") return;
-                              const nextClicks = clicks + 1;
-                              setClicks(nextClicks);
+                              if (mode !== "manual") return;
+                              const nextClicks = recordClick();
                               setFound(true);
                               setSrAnnouncement(
                                 `Goal reached: Export invoices found in ${nextClicks} ${nextClicks === 1 ? "click" : "clicks"}.`,
                               );
                             }}
                             className={`rounded px-2.5 py-1.5 text-left text-xs transition-all ${
-                              mode === "free"
+                              mode === "manual"
                                 ? "cursor-pointer"
                                 : "cursor-default"
                             } ${isPressed("export") ? "scale-[0.97]" : ""} ${
-                              structuredFound
+                              clearFound
                                 ? "bg-green-100 font-medium text-green-700 dark:bg-green-950/70 dark:text-green-300"
                                 : isHovered("export")
                                   ? "bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100"
@@ -1865,32 +1816,13 @@ export function UxWayfindingDemo() {
           </div>
         )}
 
-        {/* Animated pointer in Auto mode */}
-        {mode === "auto" && pointerPos && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 z-20"
-            style={{
-              transform: `translate(${pointerPos.x}px, ${pointerPos.y}px) scale(${pressedTarget ? 0.85 : 1})`,
-              transition: "transform 650ms cubic-bezier(0.22, 1, 0.36, 1)",
-            }}
-          >
-            {pressedTarget && (
-              <span className="absolute -top-2 -left-2 h-5 w-5 animate-ping rounded-full bg-neutral-400/50 dark:bg-neutral-500/50" />
-            )}
-            <svg
-              viewBox="0 0 20 20"
-              className="h-5 w-5 drop-shadow-sm"
-              fill="none"
-            >
-              <path
-                d="M3.5 2.5L15.5 10.2L10.1 11.4L7.7 16.5L3.5 2.5Z"
-                className="fill-neutral-900 stroke-white dark:fill-white dark:stroke-neutral-900"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
+        {mode === "auto" && (
+          <AnimatedPointer
+            pos={pointerPos}
+            pressed={Boolean(pressedTarget)}
+            reducedMotion={reducedMotion}
+            transitionMs={650}
+          />
         )}
       </div>
     </section>

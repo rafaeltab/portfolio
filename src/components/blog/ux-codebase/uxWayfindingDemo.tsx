@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AnimatedPointer,
-  AutoProgressBar,
   PlayPauseButton,
   SegmentedToggle,
   useInView,
@@ -855,6 +854,15 @@ export function UxWayfindingDemo() {
               onToggle={() => setAutoPlaying((p) => !p)}
               pauseLabel="Pause wayfinding demo"
               playLabel="Play wayfinding demo"
+              durationMs={
+                !reducedMotion
+                  ? layout === "clear"
+                    ? currentClearAuto.duration
+                    : currentConfusingAuto.duration
+                  : undefined
+              }
+              progressKey={`${layout}-${autoStep}`}
+              progressActive={inView && autoPlaying}
             />
           )}
           {mode === "manual" && (
@@ -878,18 +886,6 @@ export function UxWayfindingDemo() {
           switching ? "scale-[0.99] opacity-40" : "scale-100 opacity-100"
         }`}
       >
-        {mode === "auto" && !reducedMotion && (
-          <AutoProgressBar
-            key={`${layout}-${autoStep}`}
-            active={inView && autoPlaying}
-            durationMs={
-              layout === "clear"
-                ? currentClearAuto.duration
-                : currentConfusingAuto.duration
-            }
-            tone={isGoalFound ? "green" : "blue"}
-          />
-        )}
         {layout === "confusing" ? (
           activeConfusingPage === "home" ||
           activeConfusingPage === "signup" ||

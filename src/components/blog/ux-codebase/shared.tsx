@@ -109,20 +109,79 @@ export function PlayPauseButton({
   onToggle,
   pauseLabel = "Pause animation",
   playLabel = "Play animation",
+  progress,
+  durationMs,
+  progressKey,
+  progressActive = false,
 }: {
   playing: boolean;
   onToggle: () => void;
   pauseLabel?: string;
   playLabel?: string;
+  /** Direct progress in [0, 1] for rAF-driven timers. */
+  progress?: number;
+  /** Step duration in ms for CSS-driven timers. */
+  durationMs?: number;
+  /** Key that resets the CSS ring animation on each step change. */
+  progressKey?: string;
+  /** Whether the CSS ring animation is actively running. */
+  progressActive?: boolean;
 }) {
+  const showDirectRing = progress !== undefined;
+  const showTimedRing = !showDirectRing && durationMs !== undefined;
+
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-label={playing ? pauseLabel : playLabel}
       title={playing ? "Pause" : "Play"}
-      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-solid border-neutral-300 text-neutral-700 transition-colors hover:bg-neutral-200 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+      className="relative inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-solid border-neutral-300 text-neutral-700 transition-colors hover:bg-neutral-200 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
     >
+      {(showDirectRing || showTimedRing) && (
+        <svg
+          viewBox="0 0 28 28"
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-px h-[28px] w-[28px]"
+        >
+          {showDirectRing ? (
+            <rect
+              x="1"
+              y="1"
+              width="26"
+              height="26"
+              rx="6"
+              fill="none"
+              pathLength={100}
+              strokeDasharray="100"
+              strokeDashoffset={
+                100 * (1 - Math.max(0, Math.min(1, progress)))
+              }
+              strokeWidth="1.5"
+              className="stroke-neutral-500/75 dark:stroke-neutral-400/75"
+            />
+          ) : (
+            <rect
+              key={progressKey}
+              x="1"
+              y="1"
+              width="26"
+              height="26"
+              rx="6"
+              fill="none"
+              pathLength={100}
+              strokeDasharray="100"
+              strokeDashoffset={100}
+              strokeWidth="1.5"
+              className="pause-ring-fill stroke-neutral-500/75 dark:stroke-neutral-400/75"
+              style={{
+                animationDuration: `${durationMs}ms`,
+                animationPlayState: progressActive ? "running" : "paused",
+              }}
+            />
+          )}
+        </svg>
+      )}
       {playing ? (
         <svg
           viewBox="0 0 16 16"
@@ -180,55 +239,6 @@ export function AnimatedPointer({
           strokeLinejoin="round"
         />
       </svg>
-    </div>
-  );
-}
-
-const PROGRESS_TONES = {
-  blue: "bg-blue-500/75 dark:bg-blue-400/75",
-  amber: "bg-amber-500/80 dark:bg-amber-400/80",
-  green: "bg-green-500/80 dark:bg-green-400/80",
-} as const;
-
-/**
- * Razor-thin top-edge progress bar showing time remaining until the next
- * automatic step. Supports either CSS duration-based animation (`durationMs`)
- * or direct rAF-driven progress (`progress` in [0, 1]).
- */
-export function AutoProgressBar({
-  active,
-  durationMs,
-  progress,
-  tone = "blue",
-}: {
-  active: boolean;
-  durationMs?: number;
-  progress?: number;
-  tone?: keyof typeof PROGRESS_TONES;
-}) {
-  if (!active && progress === undefined) return null;
-
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] overflow-hidden bg-neutral-200/60 dark:bg-neutral-800/70"
-    >
-      {progress !== undefined ? (
-        <div
-          className={`h-full w-full origin-left transition-colors duration-300 ${PROGRESS_TONES[tone]}`}
-          style={{
-            transform: `scaleX(${Math.max(0, Math.min(1, progress))})`,
-          }}
-        />
-      ) : (
-        <div
-          className={`auto-progress-fill h-full w-full transition-colors duration-300 ${PROGRESS_TONES[tone]}`}
-          style={{
-            animationDuration: `${durationMs ?? 2000}ms`,
-            animationPlayState: active ? "running" : "paused",
-          }}
-        />
-      )}
     </div>
   );
 }

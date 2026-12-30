@@ -2,7 +2,6 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import {
-  AutoProgressBar,
   PlayPauseButton,
   useInView,
   usePrefersReducedMotion,
@@ -469,6 +468,9 @@ export function ConsistencyDemo() {
           onToggle={() => setUserPlaying(!playing)}
           pauseLabel="Pause consistency animation"
           playLabel="Play consistency animation"
+          progress={
+            !reducedMotion ? effectiveTime / STAGE_DURATIONS_MS[stage] : undefined
+          }
         />
       </div>
 
@@ -482,19 +484,6 @@ export function ConsistencyDemo() {
         aria-hidden="true"
         className="relative overflow-hidden rounded-md border border-solid border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950/70"
       >
-        {!reducedMotion && (
-          <AutoProgressBar
-            active={playing && inView}
-            progress={effectiveTime / STAGE_DURATIONS_MS[stage]}
-            tone={
-              warningCount > 0
-                ? "amber"
-                : statusText === "Consistent"
-                  ? "green"
-                  : "blue"
-            }
-          />
-        )}
         {/* Lint status bar */}
         <div className="flex h-8 items-center justify-between border-b border-solid border-neutral-200 bg-neutral-50/80 px-3 font-mono text-[11px] dark:border-neutral-800 dark:bg-neutral-900/70">
           <span className="text-neutral-500 dark:text-neutral-400">

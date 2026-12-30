@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import {
-  AutoProgressBar,
   PlayPauseButton,
   SegmentedToggle,
   useInView,
@@ -218,20 +217,15 @@ export function ToolingCacheDemo() {
             onToggle={() => setUserPlaying(!playing)}
             pauseLabel="Pause cache demo"
             playLabel="Play cache demo"
+            durationMs={!reducedMotion ? 2600 : undefined}
+            progressKey={`${arch}-${edited}`}
+            progressActive={playing && inView}
           />
         </div>
       </div>
 
       {/* Interactive SVG Graph */}
       <div className="relative overflow-hidden rounded-md border border-solid border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-950/60">
-        {playing && !reducedMotion && (
-          <AutoProgressBar
-            key={`${arch}-${edited}`}
-            active={inView}
-            durationMs={2600}
-            tone="amber"
-          />
-        )}
         <svg
           viewBox="0 0 600 220"
           className="block h-auto w-full select-none"

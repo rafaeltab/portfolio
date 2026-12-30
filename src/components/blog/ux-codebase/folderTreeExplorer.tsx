@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AnimatedPointer,
-  AutoProgressBar,
   PlayPauseButton,
   SegmentedToggle,
   useInView,
@@ -605,6 +604,9 @@ export function FolderTreeExplorer() {
               onToggle={() => setAutoPlaying((p) => !p)}
               pauseLabel="Pause folder explorer demo"
               playLabel="Play folder explorer demo"
+              durationMs={!reducedMotion ? currentAuto.duration : undefined}
+              progressKey={`${layout}-${autoStep}`}
+              progressActive={inView && autoPlaying}
             />
           )}
           {mode === "manual" && (
@@ -629,14 +631,6 @@ export function FolderTreeExplorer() {
           switching ? "scale-[0.99] opacity-40" : "scale-100 opacity-100"
         }`}
       >
-        {mode === "auto" && !reducedMotion && (
-          <AutoProgressBar
-            key={`${layout}-${autoStep}`}
-            active={inView && autoPlaying}
-            durationMs={currentAuto.duration}
-            tone={isGoalFound ? "green" : "blue"}
-          />
-        )}
         <div className="mb-2 border-b border-solid border-neutral-100 pb-1.5 font-mono text-[11px] text-neutral-400 dark:border-neutral-900 dark:text-neutral-500">
           repo/
         </div>

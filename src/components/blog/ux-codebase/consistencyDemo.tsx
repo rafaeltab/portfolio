@@ -1,14 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
+import {
+  PlayPauseButton,
+  useInView,
+  usePrefersReducedMotion,
+} from "./shared";
 
 type Stage = 0 | 1 | 2 | 3;
 
 const STAGES = [
-  { id: 0 as Stage, label: "1. Inconsistent" },
-  { id: 1 as Stage, label: "2. Add lint rules" },
-  { id: 2 as Stage, label: "3. Refactor" },
-  { id: 3 as Stage, label: "4. New feature" },
+  {
+    id: 0 as Stage,
+    label: "1. Inconsistent",
+    caption: "Three files doing the exact same job in three different styles.",
+  },
+  {
+    id: 1 as Stage,
+    label: "2. Add lint rules",
+    caption: "Turn on an automated rule that flags the two outliers.",
+  },
+  {
+    id: 2 as Stage,
+    label: "3. Refactor",
+    caption: "Standardize both outliers to one agreed pattern.",
+  },
+  {
+    id: 3 as Stage,
+    label: "4. New feature",
+    caption: "New code tries an old style—caught immediately and fixed.",
+  },
 ];
 
 const USERS_BAD =
@@ -44,37 +65,39 @@ const KEYWORDS = new Set([
 const BOOLEANS = new Set(["true", "false"]);
 
 /** Lightweight TS syntax highlighter that works cleanly on partial strings while typing. */
-function HighlightedCode({
+const HighlightedCode = memo(function HighlightedCode({
   code,
   warnPrefixLength = 0,
   warnActive = false,
   showCaret = false,
+  reducedMotion = false,
 }: {
   code: string;
   warnPrefixLength?: number;
   warnActive?: boolean;
   showCaret?: boolean;
+  reducedMotion?: boolean;
 }) {
   const tokenRegex = /([A-Za-z_][A-Za-z0-9_]*|\s+|[^A-Za-z0-9_\s]+)/g;
-  const parts: Array<{ text: string; start: number; end: number }> = [];
+  const parts: Array<{ text: string; start: number }> = [];
   let match: RegExpExecArray | null;
   while ((match = tokenRegex.exec(code)) !== null) {
-    parts.push({
-      text: match[0],
-      start: match.index,
-      end: match.index + match[0].length,
-    });
+    parts.push({ text: match[0], start: match.index });
   }
 
   return (
     <pre className="m-0 overflow-x-auto font-mono text-[11.5px] leading-relaxed">
       <code>
         {parts.map((part, i) => {
-          const nextNonSpace = parts
-            .slice(i + 1)
-            .find((p) => !/^\s+$/.test(p.text));
-          let colorClass = "text-neutral-500 dark:text-neutral-400";
+          let nextNonSpaceText = "";
+          for (let j = i + 1; j < parts.length; j++) {
+            if (!/^\s+$/.test(parts[j].text)) {
+              nextNonSpaceText = parts[j].text;
+              break;
+            }
+          }
 
+          let colorClass = "text-neutral-500 dark:text-neutral-400";
           if (KEYWORDS.has(part.text)) {
             colorClass = "text-purple-600 dark:text-purple-400";
           } else if (BOOLEANS.has(part.text)) {
@@ -83,7 +106,7 @@ function HighlightedCode({
             colorClass = "text-teal-600 dark:text-teal-400";
           } else if (
             /^[a-z_][A-Za-z0-9_]*$/.test(part.text) &&
-            nextNonSpace?.text.startsWith("(")
+            nextNonSpaceText.startsWith("(")
           ) {
             colorClass = "text-blue-600 dark:text-blue-400";
           } else if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(part.text)) {
@@ -110,17 +133,17 @@ function HighlightedCode({
             </span>
           );
         })}
-        {showCaret && (
+        {showCaret && !reducedMotion && (
           <span className="ml-px inline-block h-3.5 w-1.5 translate-y-[2px] animate-pulse bg-blue-500 align-baseline" />
         )}
       </code>
     </pre>
   );
-}
+});
 
 /**
  * Compute an erase-then-type morph between `from` and `to` for progress t in [0, 1].
- * Keeps any shared prefix ("export ") intact so the edit looks like real refactoring!
+ * Keeps any shared prefix ("export ") intact so the edit looks like real refactoring.
  */
 function morphText(from: string, to: string, t: number): string {
   const clamped = Math.max(0, Math.min(1, t));
@@ -196,11 +219,7 @@ function FileStatus({
   return (
     <span
       key={status}
-      style={{
-        animation:
-          "consistencyStatusPop 180ms cubic-bezier(0.34, 1.56, 0.64, 1) both",
-      }}
-      className={`origin-right text-[11px] ${colorClass}`}
+      className={`consistency-status-pop origin-right text-[11px] ${colorClass}`}
     >
       {label}
     </span>
@@ -208,24 +227,16 @@ function FileStatus({
 }
 
 export function ConsistencyDemo() {
+  const reducedMotion = usePrefersReducedMotion();
   const [stage, setStage] = useState<Stage>(0);
   const [stageTime, setStageTime] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [inView, setInView] = useState(false);
+  const [userPlaying, setUserPlaying] = useState<boolean | null>(null);
+  const [srAnnouncement, setSrAnnouncement] = useState("");
 
   const containerRef = useRef<HTMLElement>(null);
   const stageTimeRef = useRef(0);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.4 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const inView = useInView(containerRef);
+  const playing = userPlaying ?? !reducedMotion;
 
   useEffect(() => {
     if (!playing || !inView) return;
@@ -236,7 +247,7 @@ export function ConsistencyDemo() {
 
     const tick = (now: number) => {
       if (lastNow === null) lastNow = now;
-      const dt = now - lastNow;
+      const dt = Math.min(now - lastNow, 100);
       lastNow = now;
 
       const next = stageTimeRef.current + dt;
@@ -257,33 +268,36 @@ export function ConsistencyDemo() {
   }, [stage, playing, inView]);
 
   const jumpToStage = (next: Stage) => {
-    stageTimeRef.current = 0;
-    setStageTime(0);
+    const targetTime = reducedMotion ? STAGE_DURATIONS_MS[next] - 1 : 0;
+    stageTimeRef.current = targetTime;
+    setStageTime(targetTime);
     setStage(next);
-    setPlaying(true);
+    setSrAnnouncement(`${STAGES[next].label}: ${STAGES[next].caption}`);
   };
 
-  // --- Derive live code & status for each file from (stage, stageTime) ---
+  // Effective time: when paused on reduced motion, show each stage's settled end state
+  const effectiveTime =
+    !playing && reducedMotion ? STAGE_DURATIONS_MS[stage] - 1 : stageTime;
 
-  // 1. users.ts (Stage 1: pops in first at 200ms -> "bam")
+  // 1. users/handler.ts (Stage 1: pops in first at 200ms)
   let usersCode = USERS_BAD;
   let usersWarnActive = false;
   let usersCaret = false;
-  let usersStatus: "none" | "warn" | "editing" | "fixed" = "none";
+  let usersStatus: FileStatusKind = "none";
   const usersWarnLen = "export class UserController".length;
 
   if (stage === 1) {
-    if (stageTime >= 200) {
+    if (effectiveTime >= 200) {
       usersWarnActive = true;
       usersStatus = "warn";
     }
   } else if (stage === 2) {
-    if (stageTime < 400) {
+    if (effectiveTime < 400) {
       usersCode = USERS_BAD;
       usersWarnActive = true;
       usersStatus = "warn";
-    } else if (stageTime < 2700) {
-      const t = (stageTime - 400) / 2300;
+    } else if (effectiveTime < 2700) {
+      const t = (effectiveTime - 400) / 2300;
       usersCode = morphText(USERS_BAD, USERS_GOOD, t);
       usersCaret = true;
       usersStatus = "editing";
@@ -296,27 +310,28 @@ export function ConsistencyDemo() {
     usersStatus = "fixed";
   }
 
-  // 2. orders.ts (Stage 1: pops in second at 620ms -> "bam")
+  // 2. orders/handler.ts (Stage 1: pops in second at 620ms)
   let ordersCode = ORDERS_BAD;
   let ordersWarnActive = false;
   let ordersCaret = false;
-  let ordersStatus: "none" | "warn" | "editing" | "fixed" = "none";
+  let ordersStatus: FileStatusKind = "none";
   const ordersWarnLen = "export async function getOrders".length;
 
   if (stage === 1) {
-    if (stageTime >= 620) {
+    if (effectiveTime >= 620) {
       ordersWarnActive = true;
       ordersStatus = "warn";
     }
   } else if (stage === 2) {
-    if (stageTime < 3000) {
+    if (effectiveTime < 3000) {
       ordersCode = ORDERS_BAD;
       ordersWarnActive = true;
       ordersStatus = "warn";
-    } else if (stageTime < 5300) {
-      const t = (stageTime - 3000) / 2300;
+    } else if (effectiveTime < 5300) {
+      const t = (effectiveTime - 3000) / 2300;
       ordersCode = morphText(ORDERS_BAD, ORDERS_GOOD, t);
       ordersCaret = true;
+      usersStatus = "fixed";
       ordersStatus = "editing";
     } else {
       ordersCode = ORDERS_GOOD;
@@ -327,34 +342,29 @@ export function ConsistencyDemo() {
     ordersStatus = "fixed";
   }
 
-  const invoicesChecked = stage > 1 || (stage === 1 && stageTime >= 920);
+  const invoicesChecked = stage > 1 || (stage === 1 && effectiveTime >= 920);
 
-  // 3. billing.ts (Stage 3: typed in wrong style -> immediate warning -> refactored to right style)
+  // 3. billing/handler.ts (Stage 3: typed in wrong style -> immediate warning -> refactored)
   let billingVisible = false;
   let billingCode = "";
   let billingWarnActive = false;
   let billingCaret = false;
   const billingWarnLen = "export async function getBilling".length;
-  let billingStatus:
-    | "none"
-    | "implementing"
-    | "warn"
-    | "refactoring"
-    | "fixed" = "none";
+  let billingStatus: FileStatusKind = "none";
 
   if (stage === 3) {
     billingVisible = true;
-    if (stageTime < 2000) {
-      const t = stageTime / 2000;
+    if (effectiveTime < 2000) {
+      const t = effectiveTime / 2000;
       billingCode = BILLING_BAD.slice(0, Math.round(BILLING_BAD.length * t));
       billingCaret = true;
       billingStatus = "implementing";
-    } else if (stageTime < 3800) {
+    } else if (effectiveTime < 3800) {
       billingCode = BILLING_BAD;
       billingWarnActive = true;
       billingStatus = "warn";
-    } else if (stageTime < 6200) {
-      const t = (stageTime - 3800) / 2400;
+    } else if (effectiveTime < 6200) {
+      const t = (effectiveTime - 3800) / 2400;
       billingCode = morphText(BILLING_BAD, BILLING_GOOD, t);
       billingCaret = true;
       billingStatus = "refactoring";
@@ -364,7 +374,6 @@ export function ConsistencyDemo() {
     }
   }
 
-  // Summary badge in top lint bar
   const warningCount =
     (usersStatus === "warn" ? 1 : 0) +
     (ordersStatus === "warn" ? 1 : 0) +
@@ -404,35 +413,31 @@ export function ConsistencyDemo() {
       aria-label="Codebase consistency and lint workflow animation"
       className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
     >
-      <style>{`
-        @keyframes consistencyStatusPop {
-          from {
-            opacity: 0;
-            transform: translateX(-5px) scale(0.92);
-          }
-          to {
-            opacity: 1;
-            transform: translateX(0) scale(1);
-          }
-        }
-      `}</style>
-      {/* Screen-reader narrative: read once cleanly without repeating on animation loops */}
+      {/* Static screen-reader & SSR narrative with concrete pattern */}
       <div className="sr-only">
         <p>
-          Four-stage consistency demo. Stage 1, Inconsistent: users.ts uses a
-          class controller, orders.ts uses a raw async function, and invoices.ts
-          uses defineRoute. Stage 2, Add lint rules: enabling the
-          require-define-route rule immediately flags users.ts and orders.ts
-          with warnings. Stage 3, Refactor: both flagged files are rewritten to
-          use defineRoute, bringing warnings to zero. Stage 4, New feature:
-          someone adds billing.ts using the old raw-function style, immediately
-          gets a lint warning, and rewrites it to defineRoute before it ever
-          lands.
+          Four-stage consistency demo. Stage 1, Inconsistent: three API handlers
+          use three different styles—users/handler.ts uses a class controller
+          (export class UserController), orders/handler.ts uses a raw async
+          function with manual try/catch, and invoices/handler.ts uses the
+          agreed helper: export const getInvoices = defineRoute(&#123; auth:
+          true, handler: async (ctx) =&gt; listInvoices(ctx) &#125;). Stage 2,
+          Add lint rules: enabling require-define-route immediately flags
+          users/handler.ts and orders/handler.ts. Stage 3, Refactor: both
+          flagged files are rewritten to defineRoute, bringing warnings to zero.
+          Stage 4, New feature: adding billing/handler.ts in the old style is
+          caught immediately by the lint rule and rewritten to defineRoute
+          before it ever lands.
         </p>
       </div>
 
+      {/* Click-only live region when user selects a stage */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {srAnnouncement}
+      </div>
+
       {/* Header bar: stage selector + play/pause icon */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div
           className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-neutral-200/80 p-0.5 dark:bg-neutral-950/70"
           role="group"
@@ -458,33 +463,18 @@ export function ConsistencyDemo() {
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setPlaying((p) => !p)}
-          aria-label={playing ? "Pause animation" : "Play animation"}
-          title={playing ? "Pause" : "Play"}
-          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-solid border-neutral-300 text-neutral-700 transition-colors hover:bg-neutral-200 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
-        >
-          {playing ? (
-            <svg
-              viewBox="0 0 16 16"
-              className="h-3.5 w-3.5 fill-current"
-              aria-hidden="true"
-            >
-              <rect x="3.5" y="2.5" width="3" height="11" rx="0.75" />
-              <rect x="9.5" y="2.5" width="3" height="11" rx="0.75" />
-            </svg>
-          ) : (
-            <svg
-              viewBox="0 0 16 16"
-              className="h-3.5 w-3.5 fill-current"
-              aria-hidden="true"
-            >
-              <path d="M4.2 2.7a.75.75 0 0 1 1.13-.65l8.25 4.8a.75.75 0 0 1 0 1.3l-8.25 4.8A.75.75 0 0 1 4.2 12.3V2.7Z" />
-            </svg>
-          )}
-        </button>
+        <PlayPauseButton
+          playing={playing}
+          onToggle={() => setUserPlaying(!playing)}
+          pauseLabel="Pause consistency animation"
+          playLabel="Play consistency animation"
+        />
       </div>
+
+      {/* Plain-English 1-line stage caption */}
+      <p className="mb-3 text-xs text-neutral-600 dark:text-neutral-400">
+        {STAGES[stage].caption}
+      </p>
 
       {/* Compact editor panel with fixed row heights (zero layout shift) */}
       <div
@@ -523,11 +513,11 @@ export function ConsistencyDemo() {
           </div>
         </div>
 
-        {/* File 1: users.ts */}
+        {/* File 1: users/handler.ts */}
         <div className="border-b border-solid border-neutral-100 px-3.5 py-2.5 dark:border-neutral-900">
           <div className="mb-1 flex h-4 items-center justify-between gap-2">
             <span className="font-mono text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-              apps/api/routes/users.ts
+              apps/api/users/handler.ts
             </span>
             <FileStatus
               status={usersStatus}
@@ -540,15 +530,16 @@ export function ConsistencyDemo() {
               warnPrefixLength={usersWarnLen}
               warnActive={usersWarnActive}
               showCaret={usersCaret}
+              reducedMotion={reducedMotion}
             />
           </div>
         </div>
 
-        {/* File 2: orders.ts */}
+        {/* File 2: orders/handler.ts */}
         <div className="border-b border-solid border-neutral-100 px-3.5 py-2.5 dark:border-neutral-900">
           <div className="mb-1 flex h-4 items-center justify-between gap-2">
             <span className="font-mono text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-              apps/api/routes/orders.ts
+              apps/api/orders/handler.ts
             </span>
             <FileStatus
               status={ordersStatus}
@@ -561,15 +552,16 @@ export function ConsistencyDemo() {
               warnPrefixLength={ordersWarnLen}
               warnActive={ordersWarnActive}
               showCaret={ordersCaret}
+              reducedMotion={reducedMotion}
             />
           </div>
         </div>
 
-        {/* File 3: invoices.ts */}
+        {/* File 3: invoices/handler.ts */}
         <div className="border-b border-solid border-neutral-100 px-3.5 py-2.5 dark:border-neutral-900">
           <div className="mb-1 flex h-4 items-center justify-between gap-2">
             <span className="font-mono text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-              apps/api/routes/invoices.ts
+              apps/api/invoices/handler.ts
             </span>
             <FileStatus status={invoicesChecked ? "fixed" : "none"} />
           </div>
@@ -578,7 +570,7 @@ export function ConsistencyDemo() {
           </div>
         </div>
 
-        {/* File 4: billing.ts (always reserved height so Stage 4 never shifts layout) */}
+        {/* File 4: billing/handler.ts */}
         <div
           className={`px-3.5 py-2.5 transition-opacity duration-300 ${
             billingVisible ? "opacity-100" : "opacity-35"
@@ -587,8 +579,8 @@ export function ConsistencyDemo() {
           <div className="mb-1 flex h-4 items-center justify-between gap-2">
             <span className="font-mono text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
               {billingVisible
-                ? "apps/api/routes/billing.ts (new)"
-                : "apps/api/routes/billing.ts"}
+                ? "apps/api/billing/handler.ts (new)"
+                : "apps/api/billing/handler.ts"}
             </span>
             <FileStatus
               status={billingStatus}
@@ -602,6 +594,7 @@ export function ConsistencyDemo() {
                 warnPrefixLength={billingWarnLen}
                 warnActive={billingWarnActive}
                 showCaret={billingCaret}
+                reducedMotion={reducedMotion}
               />
             ) : (
               <span className="font-mono text-[11.5px] text-neutral-400 dark:text-neutral-600">

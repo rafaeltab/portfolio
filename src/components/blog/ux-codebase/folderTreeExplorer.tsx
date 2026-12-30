@@ -1,6 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  AnimatedPointer,
+  SegmentedToggle,
+  useInView,
+  usePrefersReducedMotion,
+} from "./shared";
 
 type LayoutMode = "confusing" | "clear";
 type ControlMode = "auto" | "manual";
@@ -38,18 +44,18 @@ const CONFUSING_TREE: TreeNode[] = [
         ],
       },
       {
-        id: "c-utils",
-        name: "utils",
+        id: "c-helpers",
+        name: "helpers",
         type: "folder",
         children: [
           { id: "c-logger", name: "log.ts", type: "file" },
           { id: "c-config", name: "config.ts", type: "file" },
           {
-            id: "c-misc",
-            name: "misc",
+            id: "c-legacy",
+            name: "legacy",
             type: "folder",
             children: [
-              { id: "c-cleanup", name: "gitCleanup.sh", type: "file" },
+              { id: "c-dates", name: "formatDate.ts", type: "file" },
               {
                 id: "c-target",
                 name: "settingsHandler.ts",
@@ -96,7 +102,15 @@ const CLEAR_TREE: TreeNode[] = [
               },
             ],
           },
-          { id: "s-api-billing", name: "billing", type: "folder", children: [] },
+          {
+            id: "s-api-billing",
+            name: "billing",
+            type: "folder",
+            children: [
+              { id: "s-billing-index", name: "index.ts", type: "file" },
+              { id: "s-billing-stripe", name: "stripe.ts", type: "file" },
+            ],
+          },
         ],
       },
     ],
@@ -105,7 +119,14 @@ const CLEAR_TREE: TreeNode[] = [
     id: "s-packages",
     name: "packages",
     type: "folder",
-    children: [{ id: "s-logger", name: "logger", type: "folder", children: [] }],
+    children: [
+      {
+        id: "s-logger",
+        name: "logger",
+        type: "folder",
+        children: [{ id: "s-logger-index", name: "index.ts", type: "file" }],
+      },
+    ],
   },
   {
     id: "s-scripts",
@@ -114,6 +135,12 @@ const CLEAR_TREE: TreeNode[] = [
     children: [
       { id: "s-stale", name: "cleanup-stale-branches.ts", type: "file" },
     ],
+  },
+  {
+    id: "s-config",
+    name: "config",
+    type: "folder",
+    children: [{ id: "s-eslint", name: "eslint.config.mjs", type: "file" }],
   },
   {
     id: "s-infra",
@@ -148,27 +175,27 @@ const CONFUSING_AUTO_STEPS: AutoStep[] = [
   },
   {
     expanded: ["c-src", "c-services"],
-    target: "c-utils",
+    target: "c-helpers",
     found: false,
     clicksTarget: true,
     duration: 1650,
   },
   {
-    expanded: ["c-src", "c-services", "c-utils"],
-    target: "c-misc",
+    expanded: ["c-src", "c-services", "c-helpers"],
+    target: "c-legacy",
     found: false,
     clicksTarget: true,
     duration: 1650,
   },
   {
-    expanded: ["c-src", "c-services", "c-utils", "c-misc"],
+    expanded: ["c-src", "c-services", "c-helpers", "c-legacy"],
     target: "c-target",
     found: false,
     clicksTarget: true,
     duration: 1650,
   },
   {
-    expanded: ["c-src", "c-services", "c-utils", "c-misc"],
+    expanded: ["c-src", "c-services", "c-helpers", "c-legacy"],
     target: "c-target",
     found: true,
     clicksTarget: false,
@@ -214,18 +241,23 @@ const CLEAR_AUTO_STEPS: AutoStep[] = [
   },
 ];
 
-const toggleBase =
-  "relative z-10 cursor-pointer rounded-md px-3 py-1 text-center text-xs font-medium transition-colors duration-200";
-const toggleActive = "text-neutral-900 dark:text-neutral-100";
-const toggleInactive =
-  "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200";
+const LAYOUT_OPTIONS = [
+  { value: "confusing", label: "Mixed" },
+  { value: "clear", label: "Separated" },
+] as const;
+
+const MODE_OPTIONS = [
+  { value: "auto", label: "Auto" },
+  { value: "manual", label: "Manual" },
+] as const;
 
 export function FolderTreeExplorer() {
+  const reducedMotion = usePrefersReducedMotion();
   const [layout, setLayout] = useState<LayoutMode>("clear");
-  const [mode, setMode] = useState<ControlMode>("auto");
+  const [userMode, setUserMode] = useState<ControlMode | null>(null);
+  const mode: ControlMode = userMode ?? (reducedMotion ? "manual" : "auto");
 
   const [autoStep, setAutoStep] = useState(0);
-  const [inView, setInView] = useState(false);
   const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | null>(
     null,
   );
@@ -242,19 +274,16 @@ export function FolderTreeExplorer() {
 
   const containerRef = useRef<HTMLElement>(null);
   const treeRef = useRef<HTMLDivElement>(null);
+  const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inView = useInView(containerRef, 0.4);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.4 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    };
   }, []);
 
-  const resetInteraction = () => {
+  const resetInteraction = (announce = false) => {
     setAutoStep(0);
     setManualExpanded([]);
     setClicks(0);
@@ -262,14 +291,21 @@ export function FolderTreeExplorer() {
     setLastMiss(null);
     setHoveredTarget(null);
     setPressedTarget(null);
-    setSrAnnouncement("");
+    setPointerPos(null);
+    setSrAnnouncement(announce ? "Folder explorer reset." : "");
   };
 
   const triggerTransition = (callback: () => void) => {
+    if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    if (reducedMotion) {
+      callback();
+      return;
+    }
     setSwitching(true);
-    setTimeout(() => {
+    switchTimerRef.current = setTimeout(() => {
       callback();
       setSwitching(false);
+      switchTimerRef.current = null;
     }, 140);
   };
 
@@ -284,7 +320,7 @@ export function FolderTreeExplorer() {
   const handleModeChange = (next: ControlMode) => {
     if (next === mode) return;
     triggerTransition(() => {
-      setMode(next);
+      setUserMode(next);
       resetInteraction();
     });
   };
@@ -346,8 +382,15 @@ export function FolderTreeExplorer() {
       const boxRect = box.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
       setPointerPos({
-        x: targetRect.left - boxRect.left + Math.min(targetRect.width * 0.6, 130),
-        y: targetRect.top - boxRect.top + targetRect.height * 0.6,
+        x:
+          targetRect.left -
+          boxRect.left +
+          Math.min(targetRect.width * 0.6, 130),
+        y:
+          targetRect.top -
+          boxRect.top +
+          box.scrollTop +
+          targetRect.height * 0.6,
       });
     };
 
@@ -367,17 +410,19 @@ export function FolderTreeExplorer() {
 
   const handleNodeClick = (node: TreeNode) => {
     if (mode !== "manual") return;
-    const nextClicks = clicks + 1;
-    setClicks(nextClicks);
+    const nextClicks = manualFound ? clicks : clicks + 1;
+    if (!manualFound) setClicks(nextClicks);
 
     if (node.type === "folder") {
-      setManualExpanded((prev) => {
-        const isOpen = prev.includes(node.id);
-        setSrAnnouncement(
-          `${isOpen ? "Collapsed" : "Expanded"} folder ${node.name}.`,
-        );
-        return isOpen ? prev.filter((id) => id !== node.id) : [...prev, node.id];
-      });
+      const isOpen = manualExpanded.includes(node.id);
+      const nextExpanded = isOpen
+        ? manualExpanded.filter((id) => id !== node.id)
+        : [...manualExpanded, node.id];
+      setManualExpanded(nextExpanded);
+      const childCount = node.children?.length ?? 0;
+      setSrAnnouncement(
+        `${isOpen ? "Collapsed" : "Expanded"} folder ${node.name}${!isOpen ? ` (${childCount} ${childCount === 1 ? "item" : "items"})` : ""}.`,
+      );
     } else if (node.isTarget) {
       setManualFound(true);
       setLastMiss(null);
@@ -386,72 +431,81 @@ export function FolderTreeExplorer() {
       );
     } else {
       setLastMiss(node.id);
-      setSrAnnouncement(`${node.name} is not the backend settings handler.`);
+      setSrAnnouncement(`${node.name} is not the backend settings logic.`);
     }
   };
 
-  const renderNodes = (nodes: TreeNode[], depth = 0) =>
-    nodes.map((node) => {
-      const isOpen = expandedSet.has(node.id);
-      const isHovered = mode === "auto" && hoveredTarget === node.id;
-      const isPressed = mode === "auto" && pressedTarget === node.id;
-      const isFoundNode = isGoalFound && node.isTarget;
-      const isMiss = mode === "manual" && lastMiss === node.id;
+  const renderNodes = (nodes: TreeNode[], depth = 0) => (
+    <ul
+      role="list"
+      className={depth > 0 ? "mt-0.5 flex flex-col gap-0.5" : "flex flex-col gap-0.5"}
+    >
+      {nodes.map((node) => {
+        const isOpen = expandedSet.has(node.id);
+        const isHovered = mode === "auto" && hoveredTarget === node.id;
+        const isPressed = mode === "auto" && pressedTarget === node.id;
+        const isFoundNode = isGoalFound && node.isTarget;
+        const isMiss = mode === "manual" && lastMiss === node.id;
 
-      return (
-        <div key={node.id}>
-          <button
-            type="button"
-            data-tree-id={node.id}
-            aria-expanded={node.type === "folder" ? isOpen : undefined}
-            disabled={mode === "auto"}
-            onClick={() => handleNodeClick(node)}
-            style={{ paddingLeft: `${depth * 18 + 10}px` }}
-            className={`flex w-full items-center gap-2 rounded-md py-1.5 pr-3 text-left font-mono text-xs transition-all ${
-              mode === "manual" ? "cursor-pointer" : "cursor-default"
-            } ${isPressed ? "scale-[0.99]" : ""} ${
-              isFoundNode
-                ? "bg-green-100 font-semibold text-green-800 dark:bg-green-950/70 dark:text-green-300"
-                : isHovered
-                  ? "bg-neutral-200/70 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100"
-                  : isMiss
-                    ? "text-neutral-400 line-through dark:text-neutral-500"
-                    : "text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800/60"
-            }`}
-          >
-            {node.type === "folder" ? (
-              <svg
-                viewBox="0 0 16 16"
-                className={`h-3 w-3 shrink-0 stroke-current text-neutral-400 transition-transform duration-150 dark:text-neutral-500 ${
-                  isOpen ? "rotate-90" : ""
-                }`}
-                fill="none"
-                strokeWidth="1.75"
-                aria-hidden="true"
-              >
-                <path
-                  d="M6 3.5L10.5 8L6 12.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            ) : (
-              <span className="inline-block w-3 shrink-0 text-center text-neutral-400 dark:text-neutral-500">
-                ·
+        return (
+          <li key={node.id}>
+            <button
+              type="button"
+              data-tree-id={node.id}
+              aria-expanded={node.type === "folder" ? isOpen : undefined}
+              disabled={mode === "auto"}
+              onClick={() => handleNodeClick(node)}
+              style={{ paddingLeft: `${depth * 18 + 10}px` }}
+              className={`flex w-full items-center gap-2 rounded-md py-1.5 pr-3 text-left font-mono text-xs transition-all ${
+                mode === "manual" ? "cursor-pointer" : "cursor-default"
+              } ${isPressed ? "scale-[0.99]" : ""} ${
+                isFoundNode
+                  ? "bg-green-100 font-semibold text-green-800 dark:bg-green-950/70 dark:text-green-300"
+                  : isHovered
+                    ? "bg-neutral-200/70 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100"
+                    : isMiss
+                      ? "text-neutral-400 line-through dark:text-neutral-500"
+                      : "text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800/60"
+              }`}
+            >
+              {node.type === "folder" ? (
+                <svg
+                  viewBox="0 0 16 16"
+                  className={`h-3 w-3 shrink-0 stroke-current text-neutral-400 transition-transform duration-150 dark:text-neutral-500 ${
+                    isOpen ? "rotate-90" : ""
+                  }`}
+                  fill="none"
+                  strokeWidth="1.75"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M6 3.5L10.5 8L6 12.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-3 shrink-0 text-center text-neutral-400 dark:text-neutral-500"
+                >
+                  ·
+                </span>
+              )}
+              <span>
+                {node.name}
+                {node.type === "folder" ? "/" : ""}
               </span>
-            )}
-            <span>
-              {node.name}
-              {node.type === "folder" ? "/" : ""}
-            </span>
-          </button>
+            </button>
 
-          {node.type === "folder" && isOpen && node.children && (
-            <div>{renderNodes(node.children, depth + 1)}</div>
-          )}
-        </div>
-      );
-    });
+            {node.type === "folder" && isOpen && node.children && (
+              renderNodes(node.children, depth + 1)
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   return (
     <section
@@ -459,73 +513,49 @@ export function FolderTreeExplorer() {
       aria-label="Folder structure wayfinding demo"
       className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
     >
+      {/* Static screen-reader & SSR summary covering BOTH Mixed and Separated layouts */}
+      <div className="sr-only">
+        <p>
+          Folder structure comparison. Goal: find the backend settings logic. In
+          the Mixed layout, everything lives under src/ grouped by technical
+          layer (components, services, helpers); after checking services and
+          helpers, settingsHandler.ts is buried inside src/helpers/legacy/. In
+          the Separated layout, the top level separates apps, packages, scripts,
+          config, and infra; opening apps, then api, then settings leads
+          directly to handler.ts. Switch to Manual mode to explore either folder
+          tree yourself.
+        </p>
+      </div>
+
+      {/* Live region for Manual mode exploration */}
+      {mode === "manual" && (
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {srAnnouncement}
+        </div>
+      )}
+
       {/* Controls bar */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="relative grid grid-cols-2 rounded-lg bg-neutral-200/80 p-0.5 dark:bg-neutral-950/70"
-            role="group"
-            aria-label="Repository structure"
-          >
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-white shadow-xs transition-transform duration-200 ease-out dark:bg-neutral-800 ${
-                layout === "clear" ? "translate-x-full" : "translate-x-0"
-              }`}
-            />
-            <button
-              type="button"
-              aria-pressed={layout === "confusing"}
-              onClick={() => handleLayoutChange("confusing")}
-              className={`${toggleBase} ${layout === "confusing" ? toggleActive : toggleInactive}`}
-            >
-              Mixed
-            </button>
-            <button
-              type="button"
-              aria-pressed={layout === "clear"}
-              onClick={() => handleLayoutChange("clear")}
-              className={`${toggleBase} ${layout === "clear" ? toggleActive : toggleInactive}`}
-            >
-              Separated
-            </button>
-          </div>
-
-          <div
-            className="relative grid grid-cols-2 rounded-lg bg-neutral-200/80 p-0.5 dark:bg-neutral-950/70"
-            role="group"
-            aria-label="Interaction mode"
-          >
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-white shadow-xs transition-transform duration-200 ease-out dark:bg-neutral-800 ${
-                mode === "manual" ? "translate-x-full" : "translate-x-0"
-              }`}
-            />
-            <button
-              type="button"
-              aria-pressed={mode === "auto"}
-              onClick={() => handleModeChange("auto")}
-              className={`${toggleBase} ${mode === "auto" ? toggleActive : toggleInactive}`}
-            >
-              Auto
-            </button>
-            <button
-              type="button"
-              aria-pressed={mode === "manual"}
-              onClick={() => handleModeChange("manual")}
-              className={`${toggleBase} ${mode === "manual" ? toggleActive : toggleInactive}`}
-            >
-              Manual
-            </button>
-          </div>
+          <SegmentedToggle
+            label="Repository structure"
+            options={LAYOUT_OPTIONS}
+            value={layout}
+            onChange={handleLayoutChange}
+          />
+          <SegmentedToggle
+            label="Interaction mode"
+            options={MODE_OPTIONS}
+            value={mode}
+            onChange={handleModeChange}
+          />
         </div>
 
         <div className="flex items-center gap-2 text-xs">
           <span className="text-neutral-500 dark:text-neutral-400">
             Goal:{" "}
             <strong className="font-medium text-neutral-800 dark:text-neutral-200">
-              Backend settings handler
+              Backend settings logic
             </strong>
           </span>
           {isGoalFound ? (
@@ -539,45 +569,18 @@ export function FolderTreeExplorer() {
               Clicks: {clicks}
             </span>
           ) : null}
-          {mode === "manual" && (clicks > 0 || manualFound) && (
+          {mode === "manual" && (
             <button
               type="button"
-              onClick={resetInteraction}
-              className="cursor-pointer text-xs text-neutral-500 underline hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200"
+              disabled={clicks === 0 && !manualFound}
+              onClick={() => resetInteraction(true)}
+              className="cursor-pointer text-xs text-neutral-500 underline hover:text-neutral-800 disabled:cursor-default disabled:opacity-40 disabled:no-underline dark:text-neutral-400 dark:hover:text-neutral-200"
             >
               Reset
             </button>
           )}
         </div>
       </div>
-
-      {/* Screen-reader support */}
-      {mode === "auto" ? (
-        <div className="sr-only" aria-live="polite" aria-atomic="true">
-          {layout === "confusing" ? (
-            <p>
-              Auto demo of a mixed folder structure. Goal: find the backend
-              settings handler. Opening src shows components, services, and
-              utils. Checking services shows only authService and stripe.
-              Opening utils and then misc finally reveals settingsHandler.ts
-              next to an unrelated git cleanup script. Switch to Manual mode to
-              explore the folders yourself.
-            </p>
-          ) : (
-            <p>
-              Auto demo of a separated folder structure. Goal: find the backend
-              settings handler. The top level separates apps, packages, scripts,
-              and infra. Opening apps shows mobile and api. Opening api, then
-              settings, leads directly to handler.ts. Switch to Manual mode to
-              explore the folders yourself.
-            </p>
-          )}
-        </div>
-      ) : (
-        <div className="sr-only" aria-live="polite" aria-atomic="true">
-          {srAnnouncement}
-        </div>
-      )}
 
       {/* Folder Tree Window */}
       <div
@@ -590,34 +593,14 @@ export function FolderTreeExplorer() {
         <div className="mb-2 border-b border-solid border-neutral-100 pb-1.5 font-mono text-[11px] text-neutral-400 dark:border-neutral-900 dark:text-neutral-500">
           repo/
         </div>
-        <div className="flex flex-col gap-0.5">{renderNodes(tree)}</div>
+        {renderNodes(tree)}
 
-        {/* Animated pointer in Auto mode */}
-        {mode === "auto" && pointerPos && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 z-20"
-            style={{
-              transform: `translate(${pointerPos.x}px, ${pointerPos.y}px) scale(${pressedTarget ? 0.85 : 1})`,
-              transition: "transform 600ms cubic-bezier(0.22, 1, 0.36, 1)",
-            }}
-          >
-            {pressedTarget && (
-              <span className="absolute -top-2 -left-2 h-5 w-5 animate-ping rounded-full bg-neutral-400/50 dark:bg-neutral-500/50" />
-            )}
-            <svg
-              viewBox="0 0 20 20"
-              className="h-5 w-5 drop-shadow-sm"
-              fill="none"
-            >
-              <path
-                d="M3.5 2.5L15.5 10.2L10.1 11.4L7.7 16.5L3.5 2.5Z"
-                className="fill-neutral-900 stroke-white dark:fill-white dark:stroke-neutral-900"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
+        {mode === "auto" && (
+          <AnimatedPointer
+            pos={pointerPos}
+            pressed={Boolean(pressedTarget)}
+            reducedMotion={reducedMotion}
+          />
         )}
       </div>
     </section>

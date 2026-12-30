@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  PlayPauseButton,
+  useInView,
+  usePrefersReducedMotion,
+} from "./shared";
 
 type NodeId =
   | "home"
@@ -105,6 +110,13 @@ const NODE_MAP = Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<
   GraphNode
 >;
 
+const CHILDREN_BY_NODE = Object.fromEntries(
+  NODES.map((n) => [
+    n.id,
+    new Set(EDGES.filter((e) => e.from === n.id).map((e) => e.to)),
+  ]),
+) as Record<NodeId, Set<NodeId>>;
+
 const VIEW_WIDTH = 560;
 const VIEW_HEIGHT = 250;
 const CENTER_X = VIEW_WIDTH / 2;
@@ -123,23 +135,15 @@ function edgePath(from: GraphNode, to: GraphNode): string {
 }
 
 export function UserJourneyGraph() {
+  const idPrefix = useId();
+  const reducedMotion = usePrefersReducedMotion();
   const [step, setStep] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [inView, setInView] = useState(false);
+  const [userPlaying, setUserPlaying] = useState<boolean | null>(null);
   const [progress, setProgress] = useState(0);
   const progressRef = useRef(0);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.4 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const containerRef = useRef<HTMLElement>(null);
+  const inView = useInView(containerRef, 0.4);
+  const playing = userPlaying ?? !reducedMotion;
 
   useEffect(() => {
     if (!playing || !inView) return;
@@ -151,7 +155,7 @@ export function UserJourneyGraph() {
 
     const tick = (now: number) => {
       if (lastTime === null) lastTime = now;
-      const delta = now - lastTime;
+      const delta = Math.min(now - lastTime, 100);
       lastTime = now;
 
       const next = progressRef.current + delta / duration;
@@ -175,10 +179,7 @@ export function UserJourneyGraph() {
   const activeNode = NODE_MAP[activeNodeId];
   const prevNodeId = step > 0 ? JOURNEY[step - 1] : null;
   const nextNodeId = step < JOURNEY.length - 1 ? JOURNEY[step + 1] : null;
-
-  const directChildren = new Set(
-    EDGES.filter((e) => e.from === activeNodeId).map((e) => e.to),
-  );
+  const directChildren = CHILDREN_BY_NODE[activeNodeId];
 
   const cameraX = CENTER_X - activeNode.x;
   const cameraY = CENTER_Y - activeNode.y;
@@ -187,12 +188,13 @@ export function UserJourneyGraph() {
     progressRef.current = 0;
     setProgress(0);
     setStep(index);
-    setPlaying(false);
+    setUserPlaying(false);
   };
 
   return (
-    <div
+    <section
       ref={containerRef}
+      aria-label="User journey diagram"
       className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -211,32 +213,12 @@ export function UserJourneyGraph() {
           >
             Step {step + 1} / {JOURNEY.length}
           </span>
-          <button
-            type="button"
-            onClick={() => setPlaying((p) => !p)}
-            aria-label={playing ? "Pause journey" : "Play journey"}
-            title={playing ? "Pause" : "Play"}
-            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-solid border-neutral-300 text-neutral-700 transition-colors hover:bg-neutral-200 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
-          >
-            {playing ? (
-              <svg
-                viewBox="0 0 16 16"
-                className="h-3.5 w-3.5 fill-current"
-                aria-hidden="true"
-              >
-                <rect x="3.5" y="2.5" width="3" height="11" rx="0.75" />
-                <rect x="9.5" y="2.5" width="3" height="11" rx="0.75" />
-              </svg>
-            ) : (
-              <svg
-                viewBox="0 0 16 16"
-                className="h-3.5 w-3.5 fill-current"
-                aria-hidden="true"
-              >
-                <path d="M4.2 2.7a.75.75 0 0 1 1.13-.65l8.25 4.8a.75.75 0 0 1 0 1.3l-8.25 4.8A.75.75 0 0 1 4.2 12.3V2.7Z" />
-              </svg>
-            )}
-          </button>
+          <PlayPauseButton
+            playing={playing}
+            onToggle={() => setUserPlaying(!playing)}
+            pauseLabel="Pause journey"
+            playLabel="Play journey"
+          />
         </div>
       </div>
 
@@ -264,7 +246,7 @@ export function UserJourneyGraph() {
         >
           <defs>
             {NODES.map((node) => (
-              <clipPath key={node.id} id={`node-clip-${node.id}`}>
+              <clipPath key={node.id} id={`${idPrefix}-clip-${node.id}`}>
                 <rect
                   x={node.x - node.width / 2}
                   y={node.y - node.height / 2}
@@ -279,7 +261,9 @@ export function UserJourneyGraph() {
           <g
             style={{
               transform: `translate(${cameraX}px, ${cameraY}px)`,
-              transition: "transform 650ms cubic-bezier(0.22, 1, 0.36, 1)",
+              transition: reducedMotion
+                ? "none"
+                : "transform 650ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           >
             {/* Edges */}
@@ -321,7 +305,10 @@ export function UserJourneyGraph() {
                   d={edgePath(from, to)}
                   fill="none"
                   strokeWidth={strokeWidth}
-                  style={{ opacity, transition: "opacity 450ms ease" }}
+                  style={{
+                    opacity,
+                    transition: reducedMotion ? "none" : "opacity 450ms ease",
+                  }}
                   className={strokeClass}
                 />
               );
@@ -364,14 +351,13 @@ export function UserJourneyGraph() {
                   key={node.id}
                   style={{
                     opacity: nodeOpacity,
-                    transition: "opacity 450ms ease",
+                    transition: reducedMotion ? "none" : "opacity 450ms ease",
                   }}
                   onClick={() => {
                     if (journeyIdx !== -1) jumpToStep(journeyIdx);
                   }}
                   className={journeyIdx !== -1 ? "cursor-pointer" : undefined}
                 >
-                  {/* Base node background */}
                   <rect
                     x={node.x - node.width / 2}
                     y={node.y - node.height / 2}
@@ -382,14 +368,13 @@ export function UserJourneyGraph() {
                     className={`transition-colors duration-300 ${rectClasses}`}
                   />
 
-                  {/* Timer fill inside the active node */}
                   {isActive && (
                     <rect
                       x={node.x - node.width / 2}
                       y={node.y - node.height / 2}
                       width={Math.max(0, node.width * progress)}
                       height={node.height}
-                      clipPath={`url(#node-clip-${node.id})`}
+                      clipPath={`url(#${idPrefix}-clip-${node.id})`}
                       className={
                         isGoalReached
                           ? "fill-green-500/20 dark:fill-green-400/25"
@@ -398,7 +383,6 @@ export function UserJourneyGraph() {
                     />
                   )}
 
-                  {/* Re-draw crisp border on top of fill */}
                   {isActive && (
                     <rect
                       x={node.x - node.width / 2}
@@ -436,9 +420,9 @@ export function UserJourneyGraph() {
         />
       </div>
 
-      {/* Breadcrumb footer */}
-      <div
-        aria-hidden="true"
+      {/* Accessible breadcrumb stepper (no longer trapped inside aria-hidden) */}
+      <nav
+        aria-label="Journey steps"
         className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400"
       >
         {JOURNEY.map((id, i) => {
@@ -449,6 +433,7 @@ export function UserJourneyGraph() {
               {i > 0 && <span aria-hidden="true">→</span>}
               <button
                 type="button"
+                aria-current={active ? "step" : undefined}
                 onClick={() => jumpToStep(i)}
                 className={`cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
                   active && id === "export-invoices"
@@ -465,7 +450,7 @@ export function UserJourneyGraph() {
             </span>
           );
         })}
-      </div>
-    </div>
+      </nav>
+    </section>
   );
 }

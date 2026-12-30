@@ -231,6 +231,7 @@ export function UserJourneyGraph() {
             onToggle={() => setUserPlaying(!playing)}
             pauseLabel="Pause journey"
             playLabel="Play journey"
+            progress={!reducedMotion ? progress : undefined}
           />
         </div>
       </div>

@@ -1,19 +1,20 @@
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export function NavLink(props: { href: string; title: string }) {
   const pathname = usePathname();
+  const isActive = pathname.startsWith(props.href);
 
-  if (pathname.startsWith(props.href)) {
-    return (
-      <a href={props.href} className="text-black dark:text-white">
-        {props.title}
-      </a>
-    );
-  } else {
-    return (
-      <a href={props.href} className="text-neutral-500 dark:text-neutral-400">
-        {props.title}
-      </a>
-    );
-  }
+  return (
+    <Link
+      href={props.href}
+      className={
+        isActive
+          ? "text-black dark:text-white"
+          : "text-neutral-500 dark:text-neutral-400"
+      }
+    >
+      {props.title}
+    </Link>
+  );
 }

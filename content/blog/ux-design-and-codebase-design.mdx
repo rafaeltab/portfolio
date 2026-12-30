@@ -5,6 +5,9 @@ date: 2026-12-30
 tags: [ux, architecture, codebase]
 ---
 
+import { ConsistencyDemo } from "@/components/blog/ux-codebase/consistencyDemo";
+import { FolderTreeExplorer } from "@/components/blog/ux-codebase/folderTreeExplorer";
+import { ToolingCacheDemo } from "@/components/blog/ux-codebase/toolingCacheDemo";
 import { UserJourneyGraph } from "@/components/blog/ux-codebase/userJourneyGraph";
 import { UxWayfindingDemo } from "@/components/blog/ux-codebase/uxWayfindingDemo";
 
@@ -60,6 +63,121 @@ Compare an unclear layout—where invoice exports are tucked away under `Tax inf
 
 Notice how the clear version doesn't just look tidier—it reduces how much you have to read at each step, and puts things right where you naturally stumble into them when you need them. For example, `Pricing` lives in both the navbar and the home page: if you already know you want to check the price, it's waiting in the top bar; if you're reading about what the product does and then wonder what it costs, it's sitting right there next to the call to action. Every decision narrows the space until the right action is in front of you.
 
----
+## Codebase design through the same lens
 
-*Next up: applying this exact same lens to codebase design.*
+Now take that exact same framework—discover your users, see the world through their eyes, map their journeys, and optimize for what they need—and point it at a repository.
+
+### Discovering who reads your codebase
+
+It's tempting to think "other developers" is the only user of your codebase. In practice, you're designing for at least four very different users:
+
+- **Future you:** Six months from now, when you've forgotten why `helpers2.ts` exists and just need to fix a bug quickly.
+- **Interns and new hires:** Curious, capable, and carrying zero tribal knowledge. They take your folder names and existing code at face value.
+- **Coding agents:** Literal pattern-matchers that navigate via directory listings, grep, and whatever files they happen to open first. Every extra detour costs context and increases the odds of a wrong turn.
+- **Automated tools:** Linters, typecheckers, architectural checks, and build caches that parse your repo mechanically.
+
+### Putting yourself in their eyes
+
+Just like in UX, the fix for the curse of knowledge isn't guessing—it's walking through concrete use cases from scratch as if you've never seen the repo before.
+
+Start with the obvious journeys:
+
+> *"Find where the integration with Stripe lives for billing users."*
+
+Open your repo root and ask: *what do I see right now? Which folder do I open first? Do I have to grep the whole repository just to get my bearings?*
+
+Then—and this is where it gets really useful—**try to break your own codebase** by inventing use cases you hadn't designed for yet:
+
+> *"I need to read the interface of the billing module to know how to use it. I don't need the implementation."*
+
+If someone has to wade through 800 lines of Stripe webhook retry logic just to figure out what functions the billing module exposes, your codebase is failing progressive disclosure. Separating a module's public interface (`index.ts` or `types.ts`) from its internals lets a reader—human or agent—grasp the surface area in seconds and only dig deeper when they actually need to.
+
+### Optimizing folder structures
+
+In a web app, top-level navigation narrows your choices immediately. In a codebase, your top-level directories do the exact same job.
+
+A reliable first cut is to **separate by primary type first**: applications (`apps/`), reusable packages (`packages/`), scripts (`scripts/`), configuration (`config/`), and infrastructure (`infra/`). Inside `apps/`, keep each application separate from every other application—and separate from shared libraries.
+
+Test that layout against four completely different journeys:
+
+- *"I need to find the settings page for our mobile app"* → `apps/mobile/...`
+- *"I need to find how settings are handled in the backend"* → `apps/api/settings/...`
+- *"I need to add a script that removes stale git branches"* → `scripts/...`
+- *"I need to add a reusable logging library"* → `packages/logger/...`
+
+Every single one has one obvious home before you've opened a second folder. Compare a mixed `src/` layout against a repo with a well-thought-out structure. Watch **Auto** mode or switch to **Manual** and find the backend settings handler yourself:
+
+<div className="not-prose my-6">
+  <FolderTreeExplorer />
+</div>
+
+For both humans and coding agents, good folder structure is pure wayfinding: fewer dead ends, less reading, and less irrelevant context pulled into working memory.
+
+### Speaking the same language
+
+In UX, ambiguous labels break trust. In a codebase—especially with interns and coding agents—ambiguous domain words silently cause bugs.
+
+Take the word **`Charge`**:
+
+- In a **webshop**, a charge is billing a customer's payment method.
+- In a **police system**, a charge is the crime someone was accused of.
+- In **smart powerbank firmware**, charge is how much battery is left.
+
+Without a shared vocabulary, a newcomer or an AI agent brings their own assumptions to overloaded terms—and happily writes code that compiles cleanly while modeling the wrong concept.
+
+The fix is remarkably simple—an idea I picked up from [Matt Pocock](https://www.mattpocock.com): keep a `GLOSSARY.md` in the repo defining your domain terms in plain language.
+
+```markdown title="GLOSSARY.md"
+# Domain Glossary
+
+- **Charge:** A payment attempt billed to a customer's card via Stripe.
+- **Invoice:** A finalized billing document sent to a customer (may have multiple Charges if a retry occurs).
+- **Workspace:** A paying organization that owns Projects and Invoices.
+```
+
+It's tiny, takes ten minutes to write, and gives both new teammates and coding agents the exact mental model before they write a single line.
+
+### Optimizing consistency
+
+Once someone finds the right folder and speaks the right language, the next question is: *how do we write things here?*
+
+Consistency works at two levels:
+
+1. **Linting and formatting:** Automate style, imports, and naming conventions so nobody wastes mental energy debating them—and nobody accidentally drifts.
+2. **Architectural consistency:** Have *one* clear way to define an endpoint, fetch data, handle errors, or structure a module.
+
+When a codebase accumulates three competing patterns from three different eras, an intern has to guess which one is "the real one," and a coding agent will happily copy whichever file it opened first—or invent a fourth pattern on top.
+
+<div className="not-prose my-6">
+  <ConsistencyDemo />
+</div>
+
+Consistency is the codebase equivalent of UX's principle of least surprise: learn the pattern once, apply it everywhere.
+
+### Optimizing for automated tools
+
+At first, I assumed this was where the UX analogy would finally break down.
+
+When you start designing module boundaries so linters can enforce architecture automatically, or splitting packages so a build system like [Turborepo](https://turborepo.com) can cache tasks and skip unchanged work—that feels purely mechanical, far away from human UX.
+
+Except it surprisingly doesn't break down much at all. **The user is just a machine instead of a human.**
+
+You're still asking the exact same questions: *what does this user see, and what does it need in order to do its job fast and reliably?* If everything imports everything else in a tangled web, a build cache has to throw its hands up and rebuild the entire repo on every edit. Give it clean boundaries and explicit package graphs, and it immediately knows what's untouched and safe to skip.
+
+Click any package below (or toggle between **Tangled** and **Clean boundaries**) to see how the build cache experiences your structure:
+
+<div className="not-prose my-6">
+  <ToolingCacheDemo />
+</div>
+
+Clean boundaries aren't just nice for humans trying to understand a system—they're good UX for the tools running on top of it.
+
+## Conclusion
+
+So, how deep does the analogy actually go?
+
+A lot deeper than I expected when it started as a passing thought. Code is read, navigated, and reasoned about far more often than it's written—by future you, by interns, by coding agents, and even by the tools checking and building it.
+
+Good codebase design isn't about chasing clever abstractions. It's the same craft as good UX: **know who's showing up, see the system through their eyes, and shape the paths so the right thing is the obvious thing.**
+
+Next time you're about to drop a new file into `utils/` or introduce a slightly different pattern, pause for two seconds and ask: *if I opened this repo for the first time today, would I know where to look—and what to copy?*

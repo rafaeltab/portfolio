@@ -791,7 +791,7 @@ export function UxWayfindingDemo() {
       <div
         ref={windowRef}
         aria-hidden={mode === "auto" ? true : undefined}
-        className={`relative min-h-[260px] overflow-hidden rounded-md border border-solid border-neutral-200 bg-white transition-all duration-200 ease-out dark:border-neutral-800 dark:bg-neutral-950/60 ${
+        className={`relative h-[290px] overflow-hidden rounded-md border border-solid border-neutral-200 bg-white transition-all duration-200 ease-out dark:border-neutral-800 dark:bg-neutral-950/60 ${
           switching ? "scale-[0.99] opacity-40" : "scale-100 opacity-100"
         }`}
       >
@@ -800,7 +800,7 @@ export function UxWayfindingDemo() {
           activeConfusingPage === "signup" ||
           activeConfusingPage === "login" ? (
             /* Unclear website: Public shell with no Login button, funneling through Sign up */
-            <div className="flex min-h-[260px] flex-col">
+            <div className="flex h-full flex-col">
               <header className="flex items-center justify-between border-b border-solid border-neutral-200 px-4 py-2.5 dark:border-neutral-800">
                 <button
                   type="button"
@@ -1020,7 +1020,7 @@ export function UxWayfindingDemo() {
             </div>
           ) : (
             /* Unclear website: realistic shell, misleading structure */
-            <div className="flex min-h-[260px]">
+            <div className="flex h-full">
               <aside
                 ref={sidebarRef}
                 tabIndex={-1}

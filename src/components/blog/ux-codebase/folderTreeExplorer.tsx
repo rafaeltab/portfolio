@@ -7,6 +7,7 @@ import {
   SegmentedToggle,
   useInView,
   usePrefersReducedMotion,
+  useStepTimer,
 } from "./shared";
 
 type LayoutMode = "confusing" | "clear";
@@ -263,8 +264,6 @@ export function FolderTreeExplorer() {
   const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | null>(
     null,
   );
-  const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
-  const [pressedTarget, setPressedTarget] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
 
   // Manual mode state
@@ -292,8 +291,6 @@ export function FolderTreeExplorer() {
     setClicks(0);
     setManualFound(false);
     setLastMiss(null);
-    setHoveredTarget(null);
-    setPressedTarget(null);
     setPointerPos(null);
     if (treeRef.current) treeRef.current.scrollTop = 0;
     setSrAnnouncement(announce ? "Folder explorer reset." : "");
@@ -336,45 +333,21 @@ export function FolderTreeExplorer() {
   const currentAuto = steps[autoStep % steps.length];
   const activeTarget = mode === "auto" ? currentAuto.target : null;
 
-  useEffect(() => {
-    if (mode !== "auto" || !inView || !autoPlaying) return;
-    const delay = currentAuto.duration;
+  const { elapsedMs: autoElapsedMs, progress: autoProgress } = useStepTimer({
+    active: mode === "auto" && inView && autoPlaying,
+    durationMs: currentAuto.duration,
+    resetKey: `${layout}-${mode}-${autoStep}`,
+    onComplete: () => setAutoStep((s) => (s + 1) % steps.length),
+  });
 
-    const hoverTimer = setTimeout(() => {
-      setHoveredTarget(activeTarget);
-    }, 760);
-
-    const pressTimer = currentAuto.clicksTarget
-      ? setTimeout(
-          () => {
-            setPressedTarget(activeTarget);
-          },
-          Math.max(900, delay - 240),
-        )
-      : undefined;
-
-    const advanceTimer = setTimeout(() => {
-      setHoveredTarget(null);
-      setPressedTarget(null);
-      setAutoStep((s) => (s + 1) % steps.length);
-    }, delay);
-
-    return () => {
-      clearTimeout(hoverTimer);
-      if (pressTimer) clearTimeout(pressTimer);
-      clearTimeout(advanceTimer);
-    };
-  }, [
-    mode,
-    layout,
-    autoStep,
-    inView,
-    autoPlaying,
-    activeTarget,
-    currentAuto.duration,
-    currentAuto.clicksTarget,
-    steps.length,
-  ]);
+  const hoveredTarget =
+    mode === "auto" && autoElapsedMs >= 760 ? activeTarget : null;
+  const pressedTarget =
+    mode === "auto" &&
+    currentAuto.clicksTarget &&
+    autoElapsedMs >= Math.max(900, currentAuto.duration - 240)
+      ? activeTarget
+      : null;
 
   useEffect(() => {
     if (mode !== "auto" || !activeTarget) return;
@@ -604,9 +577,7 @@ export function FolderTreeExplorer() {
               onToggle={() => setAutoPlaying((p) => !p)}
               pauseLabel="Pause folder explorer demo"
               playLabel="Play folder explorer demo"
-              durationMs={!reducedMotion ? currentAuto.duration : undefined}
-              progressKey={`${layout}-${autoStep}`}
-              progressActive={inView && autoPlaying}
+              progress={!reducedMotion ? autoProgress : undefined}
             />
           )}
           {mode === "manual" && (

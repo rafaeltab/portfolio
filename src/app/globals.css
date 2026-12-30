@@ -355,27 +355,8 @@
   animation: consistencyStatusPop 180ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-@keyframes pauseRingFill {
-  from {
-    stroke-dashoffset: 100;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.pause-ring-fill {
-  animation-name: pauseRingFill;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .consistency-status-pop {
     animation: none;
-  }
-
-  .pause-ring-fill {
-    display: none;
   }
 }

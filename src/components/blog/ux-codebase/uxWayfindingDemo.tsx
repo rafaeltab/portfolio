@@ -7,6 +7,7 @@ import {
   SegmentedToggle,
   useInView,
   usePrefersReducedMotion,
+  useStepTimer,
 } from "./shared";
 
 type LayoutMode = "confusing" | "clear";
@@ -363,9 +364,6 @@ export function UxWayfindingDemo() {
   const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | null>(
     null,
   );
-  const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
-  const [pressedTarget, setPressedTarget] = useState<string | null>(null);
-  const [typedCount, setTypedCount] = useState(0);
 
   const containerRef = useRef<HTMLElement>(null);
   const windowRef = useRef<HTMLDivElement>(null);
@@ -401,10 +399,7 @@ export function UxWayfindingDemo() {
     setMenuOpen(false);
     setClicks(0);
     setFound(false);
-    setHoveredTarget(null);
-    setPressedTarget(null);
     setPointerPos(null);
-    setTypedCount(0);
     setFreeEmailCount(0);
     setFreePasswordCount(0);
     setManualSignupError(false);
@@ -463,26 +458,43 @@ export function UxWayfindingDemo() {
         ? currentClearAuto.typing
         : currentConfusingAuto.typing;
 
-  useEffect(() => {
-    if (!activeTyping || !inView || !autoPlaying) return;
-    const fullText = activeTyping === "email" ? DEMO_EMAIL : DEMO_PASSWORD;
-    let count = 0;
-    let intervalId: ReturnType<typeof setInterval> | undefined;
-    const startTimer = setTimeout(() => {
-      intervalId = setInterval(() => {
-        count += 1;
-        setTypedCount(count);
-        if (count >= fullText.length && intervalId) {
-          clearInterval(intervalId);
-        }
-      }, 45);
-    }, 620);
+  const autoStepTotal =
+    layout === "clear"
+      ? CLEAR_AUTO_STEPS.length
+      : CONFUSING_AUTO_STEPS.length;
+  const autoStepDuration =
+    layout === "clear"
+      ? currentClearAuto.duration
+      : currentConfusingAuto.duration;
+  const autoShouldClick =
+    layout === "clear"
+      ? autoStep !== autoStepTotal - 1 && !currentClearAuto.typing
+      : currentConfusingAuto.clicksTarget;
 
-    return () => {
-      clearTimeout(startTimer);
-      if (intervalId) clearInterval(intervalId);
-    };
-  }, [activeTyping, autoStep, inView, autoPlaying]);
+  const { elapsedMs: autoElapsedMs, progress: autoProgress } = useStepTimer({
+    active: mode === "auto" && inView && autoPlaying,
+    durationMs: autoStepDuration,
+    resetKey: `${layout}-${mode}-${autoStep}`,
+    onComplete: () => setAutoStep((s) => (s + 1) % autoStepTotal),
+  });
+
+  const hoveredTarget =
+    mode === "auto" && autoElapsedMs >= 820 ? activeTarget : null;
+  const pressedTarget =
+    mode === "auto" &&
+    autoShouldClick &&
+    autoElapsedMs >= Math.max(950, autoStepDuration - 260)
+      ? activeTarget
+      : null;
+
+  const typedCount = !activeTyping
+    ? 0
+    : autoElapsedMs < 620
+      ? 0
+      : Math.min(
+          (activeTyping === "email" ? DEMO_EMAIL : DEMO_PASSWORD).length,
+          Math.floor((autoElapsedMs - 620) / 45),
+        );
 
   // Manual mode: move focus to sidebar on login, or heading on action pages
   const activeManualPage =
@@ -600,62 +612,6 @@ export function UxWayfindingDemo() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mode, menuOpen]);
-
-  // Auto mode timer
-  useEffect(() => {
-    if (mode !== "auto" || !inView || !autoPlaying) return;
-
-    const total =
-      layout === "clear"
-        ? CLEAR_AUTO_STEPS.length
-        : CONFUSING_AUTO_STEPS.length;
-    const isLast = autoStep === total - 1;
-    const delay =
-      layout === "clear"
-        ? currentClearAuto.duration
-        : currentConfusingAuto.duration;
-    const shouldClick =
-      layout === "clear"
-        ? !isLast && !currentClearAuto.typing
-        : currentConfusingAuto.clicksTarget;
-
-    const hoverTimer = setTimeout(() => {
-      setHoveredTarget(activeTarget);
-    }, 820);
-
-    const pressTimer = shouldClick
-      ? setTimeout(
-          () => {
-            setPressedTarget(activeTarget);
-          },
-          Math.max(950, delay - 260),
-        )
-      : undefined;
-
-    const advanceTimer = setTimeout(() => {
-      setHoveredTarget(null);
-      setPressedTarget(null);
-      setTypedCount(0);
-      setAutoStep((s) => (s + 1) % total);
-    }, delay);
-
-    return () => {
-      clearTimeout(hoverTimer);
-      if (pressTimer) clearTimeout(pressTimer);
-      clearTimeout(advanceTimer);
-    };
-  }, [
-    mode,
-    layout,
-    autoStep,
-    inView,
-    autoPlaying,
-    activeTarget,
-    currentClearAuto.duration,
-    currentClearAuto.typing,
-    currentConfusingAuto.duration,
-    currentConfusingAuto.clicksTarget,
-  ]);
 
   // Measure target button inside mock window so cursor glides steadily
   useEffect(() => {
@@ -854,15 +810,7 @@ export function UxWayfindingDemo() {
               onToggle={() => setAutoPlaying((p) => !p)}
               pauseLabel="Pause wayfinding demo"
               playLabel="Play wayfinding demo"
-              durationMs={
-                !reducedMotion
-                  ? layout === "clear"
-                    ? currentClearAuto.duration
-                    : currentConfusingAuto.duration
-                  : undefined
-              }
-              progressKey={`${layout}-${autoStep}`}
-              progressActive={inView && autoPlaying}
+              progress={!reducedMotion ? autoProgress : undefined}
             />
           )}
           {mode === "manual" && (

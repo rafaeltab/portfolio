@@ -506,7 +506,7 @@ export function FolderTreeExplorer() {
     <section
       ref={containerRef}
       aria-label="Folder structure wayfinding demo"
-      className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
+      className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-3 sm:p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
     >
       {/* Static screen-reader & SSR summary covering BOTH Mixed and Separated layouts */}
       <div className="sr-only">
@@ -530,8 +530,8 @@ export function FolderTreeExplorer() {
       )}
 
       {/* Controls bar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <SegmentedToggle
             label="Repository structure"
             options={LAYOUT_OPTIONS}
@@ -546,32 +546,47 @@ export function FolderTreeExplorer() {
           />
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="order-3 flex w-full items-center justify-between gap-2 text-xs sm:order-2 sm:ml-auto sm:w-auto sm:justify-end">
           <span className="text-neutral-500 dark:text-neutral-400">
             Goal:{" "}
             <strong className="font-medium text-neutral-800 dark:text-neutral-200">
               Backend settings logic
             </strong>
           </span>
-          {isGoalFound ? (
-            <span className="rounded-full bg-green-100 px-2 py-0.5 font-medium tabular-nums text-green-700 dark:bg-green-950/70 dark:text-green-300">
-              {mode === "manual"
-                ? `Found in ${clicks} ${clicks === 1 ? "click" : "clicks"}`
-                : "Found"}
-            </span>
-          ) : mode === "manual" ? (
-            <span className="rounded-full bg-neutral-200/80 px-2 py-0.5 font-medium tabular-nums text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-              Clicks: {clicks}
-            </span>
-          ) : (
-            <span
-              aria-hidden="true"
-              className="rounded-full px-2 py-0.5 font-medium opacity-0 select-none"
-            >
-              Found
-            </span>
-          )}
-          {mode === "auto" && (
+          <div className="flex items-center gap-2">
+            {isGoalFound ? (
+              <span className="rounded-full bg-green-100 px-2 py-0.5 font-medium tabular-nums text-green-700 dark:bg-green-950/70 dark:text-green-300">
+                {mode === "manual"
+                  ? `Found in ${clicks} ${clicks === 1 ? "click" : "clicks"}`
+                  : "Found"}
+              </span>
+            ) : mode === "manual" ? (
+              <span className="rounded-full bg-neutral-200/80 px-2 py-0.5 font-medium tabular-nums text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                Clicks: {clicks}
+              </span>
+            ) : (
+              <span
+                aria-hidden="true"
+                className="inline-block rounded-full px-2 py-0.5 font-medium opacity-0 select-none"
+              >
+                Found
+              </span>
+            )}
+            {mode === "manual" && (
+              <button
+                type="button"
+                disabled={clicks === 0 && !manualFound}
+                onClick={() => resetInteraction(true)}
+                className="cursor-pointer text-xs text-neutral-500 underline hover:text-neutral-800 disabled:cursor-default disabled:opacity-40 disabled:no-underline dark:text-neutral-400 dark:hover:text-neutral-200"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+
+        {mode === "auto" && (
+          <div className="order-2 shrink-0 sm:order-3">
             <PlayPauseButton
               playing={autoPlaying}
               onToggle={() => setAutoPlaying((p) => !p)}
@@ -579,18 +594,8 @@ export function FolderTreeExplorer() {
               playLabel="Play folder explorer demo"
               progress={!reducedMotion ? autoProgress : undefined}
             />
-          )}
-          {mode === "manual" && (
-            <button
-              type="button"
-              disabled={clicks === 0 && !manualFound}
-              onClick={() => resetInteraction(true)}
-              className="cursor-pointer text-xs text-neutral-500 underline hover:text-neutral-800 disabled:cursor-default disabled:opacity-40 disabled:no-underline dark:text-neutral-400 dark:hover:text-neutral-200"
-            >
-              Reset
-            </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Folder Tree Window */}

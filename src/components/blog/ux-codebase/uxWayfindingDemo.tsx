@@ -733,7 +733,7 @@ export function UxWayfindingDemo() {
     <section
       ref={containerRef}
       aria-label="Wayfinding comparison demo"
-      className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
+      className="rounded-lg border border-solid border-neutral-200 bg-neutral-50 p-3 sm:p-4 dark:border-neutral-800 dark:bg-neutral-900/70"
     >
       {/* Static screen-reader & SSR summary covering BOTH Confusing and Clear flows */}
       <div className="sr-only">
@@ -763,8 +763,8 @@ export function UxWayfindingDemo() {
       )}
 
       {/* Controls bar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <SegmentedToggle
             label="Layout style"
             options={LAYOUT_OPTIONS}
@@ -779,32 +779,47 @@ export function UxWayfindingDemo() {
           />
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="order-3 flex w-full items-center justify-between gap-2 text-xs sm:order-2 sm:ml-auto sm:w-auto sm:justify-end">
           <span className="text-neutral-500 dark:text-neutral-400">
             Goal:{" "}
             <strong className="font-medium text-neutral-800 dark:text-neutral-200">
               Export invoices
             </strong>
           </span>
-          {isGoalFound ? (
-            <span className="rounded-full bg-green-100 px-2 py-0.5 font-medium tabular-nums text-green-700 dark:bg-green-950/70 dark:text-green-300">
-              {mode === "manual"
-                ? `Found in ${clicks} ${clicks === 1 ? "click" : "clicks"}`
-                : "Found"}
-            </span>
-          ) : mode === "manual" ? (
-            <span className="rounded-full bg-neutral-200/80 px-2 py-0.5 font-medium tabular-nums text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-              Clicks: {clicks}
-            </span>
-          ) : (
-            <span
-              aria-hidden="true"
-              className="rounded-full px-2 py-0.5 font-medium opacity-0 select-none"
-            >
-              Found
-            </span>
-          )}
-          {mode === "auto" && (
+          <div className="flex items-center gap-2">
+            {isGoalFound ? (
+              <span className="rounded-full bg-green-100 px-2 py-0.5 font-medium tabular-nums text-green-700 dark:bg-green-950/70 dark:text-green-300">
+                {mode === "manual"
+                  ? `Found in ${clicks} ${clicks === 1 ? "click" : "clicks"}`
+                  : "Found"}
+              </span>
+            ) : mode === "manual" ? (
+              <span className="rounded-full bg-neutral-200/80 px-2 py-0.5 font-medium tabular-nums text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                Clicks: {clicks}
+              </span>
+            ) : (
+              <span
+                aria-hidden="true"
+                className="inline-block rounded-full px-2 py-0.5 font-medium opacity-0 select-none"
+              >
+                Found
+              </span>
+            )}
+            {mode === "manual" && (
+              <button
+                type="button"
+                disabled={clicks === 0 && !found}
+                onClick={() => resetInteraction(true)}
+                className="cursor-pointer text-xs text-neutral-500 underline hover:text-neutral-800 disabled:cursor-default disabled:opacity-40 disabled:no-underline dark:text-neutral-400 dark:hover:text-neutral-200"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+
+        {mode === "auto" && (
+          <div className="order-2 shrink-0 sm:order-3">
             <PlayPauseButton
               playing={autoPlaying}
               onToggle={() => setAutoPlaying((p) => !p)}
@@ -812,18 +827,8 @@ export function UxWayfindingDemo() {
               playLabel="Play wayfinding demo"
               progress={!reducedMotion ? autoProgress : undefined}
             />
-          )}
-          {mode === "manual" && (
-            <button
-              type="button"
-              disabled={clicks === 0 && !found}
-              onClick={() => resetInteraction(true)}
-              className="cursor-pointer text-xs text-neutral-500 underline hover:text-neutral-800 disabled:cursor-default disabled:opacity-40 disabled:no-underline dark:text-neutral-400 dark:hover:text-neutral-200"
-            >
-              Reset
-            </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Mock Browser / App Window */}
@@ -1007,7 +1012,7 @@ export function UxWayfindingDemo() {
                 ref={sidebarRef}
                 tabIndex={-1}
                 aria-label="Confusing app sidebar"
-                className="flex w-36 shrink-0 flex-col justify-between border-r border-solid border-neutral-200 bg-neutral-50/70 p-2.5 outline-none dark:border-neutral-800 dark:bg-neutral-900/50"
+                className="flex w-24 shrink-0 flex-col justify-between border-r border-solid border-neutral-200 bg-neutral-50/70 p-1.5 outline-none sm:w-36 sm:p-2.5 dark:border-neutral-800 dark:bg-neutral-900/50"
               >
                 <div className="flex flex-col gap-1">
                   <div className="mb-2 flex items-center gap-1.5 px-2 py-1 text-xs font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
@@ -1078,7 +1083,7 @@ export function UxWayfindingDemo() {
                 </div>
               </aside>
 
-              <div className="flex-1 p-4">
+              <div className="min-w-0 flex-1 p-2.5 sm:p-4">
                 {activeConfusingPage === "overview" && (
                   <div className="flex flex-col gap-3">
                     <h4
@@ -1488,7 +1493,7 @@ export function UxWayfindingDemo() {
               ref={sidebarRef}
               tabIndex={-1}
               aria-label="App sidebar"
-              className="flex w-36 shrink-0 flex-col justify-between border-r border-solid border-neutral-200 bg-neutral-50/70 p-2.5 outline-none dark:border-neutral-800 dark:bg-neutral-900/50"
+              className="flex w-28 shrink-0 flex-col justify-between border-r border-solid border-neutral-200 bg-neutral-50/70 p-1.5 outline-none sm:w-36 sm:p-2.5 dark:border-neutral-800 dark:bg-neutral-900/50"
             >
               <div className="flex flex-col gap-1">
                 <div className="mb-2 flex items-center gap-1.5 px-2 py-1 text-xs font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
@@ -1606,7 +1611,7 @@ export function UxWayfindingDemo() {
             </aside>
 
             {/* Main App Panel */}
-            <div className="flex-1 p-4">
+            <div className="min-w-0 flex-1 p-2.5 sm:p-4">
               {clearPage === "dashboard" && (
                 <div className="flex flex-col gap-3">
                   <h4
@@ -1776,7 +1781,7 @@ export function UxWayfindingDemo() {
                   </div>
 
                   {/* List items */}
-                  <div className="divide-y divide-neutral-200 rounded-md border border-solid border-neutral-200 text-xs dark:divide-neutral-800 dark:border-neutral-800">
+                  <div className="divide-y divide-neutral-200 rounded-md border border-solid border-neutral-200 text-[11px] sm:text-xs dark:divide-neutral-800 dark:border-neutral-800">
                     {[
                       { id: "INV-1042", amount: "€420.00", status: "Paid" },
                       { id: "INV-1041", amount: "€180.00", status: "Paid" },
@@ -1784,15 +1789,17 @@ export function UxWayfindingDemo() {
                     ].map((inv) => (
                       <div
                         key={inv.id}
-                        className="grid grid-cols-3 items-center px-3 py-2 text-neutral-600 dark:text-neutral-400"
+                        className="grid grid-cols-[auto_1fr_auto] items-center gap-2 px-2 py-2 text-neutral-600 sm:grid-cols-3 sm:px-3 dark:text-neutral-400"
                       >
-                        <span className="font-mono text-neutral-800 dark:text-neutral-200">
+                        <span className="whitespace-nowrap font-mono text-neutral-800 dark:text-neutral-200">
                           {inv.id}
                         </span>
-                        <span className="text-right tabular-nums">
+                        <span className="whitespace-nowrap text-right tabular-nums">
                           {inv.amount}
                         </span>
-                        <span className="text-right">{inv.status}</span>
+                        <span className="whitespace-nowrap text-right">
+                          {inv.status}
+                        </span>
                       </div>
                     ))}
                   </div>

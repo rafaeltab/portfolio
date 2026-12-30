@@ -9,7 +9,7 @@ export function NavLink(props: { href: string; title: string }) {
         href={props.href}
         className={
           props.href === "/blog"
-            ? "text-neutral-950 dark:text-neutral-50 underline decoration-2 decoration-red-500 dark:decoration-red-400 underline-offset-[6px]"
+            ? "text-[#a25e2c] dark:text-[#d68d5c]"
             : "text-blue-500"
         }
       >

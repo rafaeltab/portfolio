@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PostDate, PostTags } from "@/components/blog/postMeta";
-import { getPosts } from "@/lib/blog";
+import { getPosts, getReadingTimeMinutes } from "@/lib/blog";
 
 export const metadata: Metadata = {
   title: "Blog | Rafaeltab",
@@ -16,7 +16,10 @@ export default function BlogIndex() {
         {getPosts().map((post) => (
           <li key={post.url}>
             <article className="relative flex flex-col gap-3 rounded-md p-6 transition-colors dark:bg-neutral-900 bg-neutral-100 dark:hover:bg-neutral-800 hover:bg-neutral-200">
-              <PostDate date={post.data.date} />
+              <PostDate
+                date={post.data.date}
+                readingTimeMinutes={getReadingTimeMinutes(post.slugs[0])}
+              />
               <h2 className="text-xl font-semibold">
                 {/* The ::after stretches the link over the whole card. */}
                 <Link href={post.url} className="after:absolute after:inset-0">

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { mdxComponents } from "@/components/blog/mdxComponents";
 import { PostDate, PostTags } from "@/components/blog/postMeta";
-import { getPost, getPosts } from "@/lib/blog";
+import { getPost, getPosts, getReadingTimeMinutes } from "@/lib/blog";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -24,10 +24,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function BlogPostPage({ params }: Props) {
-  const post = getPost((await params).slug);
+  const { slug } = await params;
+  const post = getPost(slug);
   if (!post) notFound();
 
   const { title, description, date, tags, body: Content } = post.data;
+  const readingTimeMinutes = getReadingTimeMinutes(slug);
 
   return (
     <article>
@@ -35,7 +37,7 @@ export default async function BlogPostPage({ params }: Props) {
         ← Back to blog
       </Link>
       <header className="mt-8 mb-10 flex flex-col gap-4 border-b border-solid pb-8 dark:border-neutral-800 border-neutral-200">
-        <PostDate date={date} />
+        <PostDate date={date} readingTimeMinutes={readingTimeMinutes} />
         <h1 className="text-4xl font-bold tracking-tight">{title}</h1>
         <p className="text-lg dark:text-neutral-400 text-neutral-600">
           {description}

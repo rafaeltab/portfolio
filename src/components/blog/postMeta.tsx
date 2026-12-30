@@ -5,14 +5,23 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-export function PostDate({ date }: { date: string }) {
+export function PostDate({
+  date,
+  readingTimeMinutes,
+}: {
+  date: string;
+  readingTimeMinutes?: number;
+}) {
   return (
-    <time
-      dateTime={date}
-      className="text-sm dark:text-neutral-400 text-neutral-600"
-    >
-      {dateFormat.format(new Date(date))}
-    </time>
+    <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400">
+      <time dateTime={date}>{dateFormat.format(new Date(date))}</time>
+      {readingTimeMinutes !== undefined && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span>{readingTimeMinutes} min read</span>
+        </>
+      )}
+    </div>
   );
 }
 
